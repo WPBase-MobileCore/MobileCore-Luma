@@ -12,6 +12,8 @@ A Lightroom-style photo editor for Windows 10 UWP, built with C#, XAML, Win2D, a
 - Local works library for exported images
 - Native Fluent-style shell with a compact navigation pane and bottom CommandBar
 
+The prioritized capability gap list is maintained in [`docs/feature-gap-roadmap.md`](docs/feature-gap-roadmap.md).
+
 ## Build
 
 Open `LumiaLightroom.sln` in Visual Studio with UWP support installed. The project targets Windows 10 SDK `10.0.19041.0` with a minimum version of `10.0.15063.0`.
