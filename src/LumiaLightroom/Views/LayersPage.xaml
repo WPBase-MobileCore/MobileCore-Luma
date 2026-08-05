@@ -1,0 +1,50 @@
+<UserControl
+    x:Class="LumiaLightroom.Views.LayersPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:LumiaLightroom.Controls"
+    xmlns:local="using:LumiaLightroom.Views"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    d:DesignHeight="900" d:DesignWidth="400">
+    <ScrollViewer VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" ZoomMode="Disabled" IsVerticalRailEnabled="True" IsHorizontalRailEnabled="False" IsDeferredScrollingEnabled="False" ManipulationMode="System,TranslateY">
+        <StackPanel Margin="4,4,16,76">
+            <TextBlock Text="图层" Style="{StaticResource SectionHeader}" Margin="0,0,0,6"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="添加文字" Style="{StaticResource SecondaryButton}"
+                                Click="OnAddTextClick" MinWidth="0" Padding="12,6,12,6" Margin="0,0,8,0"/>
+                        <Button x:Name="StickerButton" Content="添加贴纸" Style="{StaticResource SecondaryButton}"
+                                MinWidth="0" Padding="12,6,12,6" Margin="0,0,8,0"/>
+                        <Button Content="删除" Style="{StaticResource SecondaryButton}"
+                                Click="OnDeleteLayerClick" MinWidth="0" Padding="12,6,12,6"/>
+                    </StackPanel>
+                    <TextBlock Text="在预览图上点击选中图层，拖动移动位置"
+                               Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="0,6,0,2"/>
+                </StackPanel>
+            </Border>
+            <TextBlock Text="选中图层" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock x:Name="SelectedLayerText" Text="（未选中图层）"
+                               Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" Margin="0,0,0,6"/>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="大小" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{Binding Value, ElementName=SizeSlider, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider x:Name="SizeSlider" Style="{StaticResource AdjustSliderStyle}" Minimum="3" Maximum="40" StepFrequency="1" ValueChanged="OnSizeChanged"  HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <TextBlock Text="颜色" Style="{StaticResource SliderLabel}" VerticalAlignment="Center"/>
+                        <StackPanel x:Name="ColorRow" Orientation="Horizontal"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,175 @@
+<Page
+    x:Class="LumiaLightroom.Views.LibraryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LumiaLightroom.Views"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Background="Transparent">
+
+    <Page.Resources>
+        <!-- 磁贴：大卡片（WP 动态磁贴观感） -->
+        <DataTemplate x:Key="TileTemplate">
+            <Grid Width="170" Height="170" Margin="0,0,8,8" Background="{StaticResource SurfaceBrush}">
+                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"/>
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Offset="0.5" Color="#00000000"/>
+                            <GradientStop Offset="1" Color="#88000000"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <StackPanel VerticalAlignment="Bottom" Padding="10,8">
+                    <Border HorizontalAlignment="Left" Background="#99000000" Padding="6,2,6,2" Margin="0,0,0,4">
+                        <TextBlock Text="{Binding FileType}" FontSize="11" Foreground="#E6E6E6" CharacterSpacing="40"/>
+                    </Border>
+                    <TextBlock Text="{Binding Title}" Foreground="White" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding DateDisplay}" Foreground="#B0FFFFFF" FontSize="11" Margin="0,2,0,0"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!-- 缩略图：小方格，只看图 -->
+        <DataTemplate x:Key="ThumbTemplate">
+            <Grid Width="106" Height="106" Margin="0,0,6,6" Background="{StaticResource SurfaceBrush}">
+                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"/>
+            </Grid>
+        </DataTemplate>
+
+        <!-- 列表：整行信息 -->
+        <DataTemplate x:Key="ListTemplate">
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid Grid.Column="0" Width="56" Height="56" Background="{StaticResource SurfaceBrush}">
+                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"/>
+                </Grid>
+                <StackPanel Grid.Column="1" Margin="12,2,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" Foreground="{StaticResource TextPrimaryBrush}"
+                               FontSize="15" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="0,3,0,0">
+                        <Run Text="{Binding FileName}"/> · <Run Text="{Binding Resolution}"/>
+                    </TextBlock>
+                </StackPanel>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding FileType}" Foreground="{StaticResource AccentBrush}"
+                               FontSize="11" CharacterSpacing="40" HorizontalAlignment="Right"/>
+                    <TextBlock Text="{Binding DateDisplay}" Foreground="{StaticResource TextSecondaryBrush}"
+                               FontSize="11" Margin="0,3,0,0"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid Background="Transparent">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <CommandBar Grid.Row="2" HorizontalContentAlignment="Stretch"
+                    Background="{StaticResource SurfaceAltBrush}"
+                    DefaultLabelPosition="Bottom">
+            <AppBarToggleButton x:Name="SourceCameraButton" Label="相机胶卷"
+                                Tag="camera" Click="OnSourceClick">
+                <AppBarToggleButton.Icon>
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE722;"/>
+                </AppBarToggleButton.Icon>
+            </AppBarToggleButton>
+            <AppBarToggleButton x:Name="SourceAllButton" Label="全部图片"
+                                Tag="all" Click="OnSourceClick">
+                <AppBarToggleButton.Icon>
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8B9;"/>
+                </AppBarToggleButton.Icon>
+            </AppBarToggleButton>
+            <AppBarButton x:Name="SortButton" Label="最新在前" Click="OnSortClick">
+                <AppBarButton.Icon>
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8CB;"/>
+                </AppBarButton.Icon>
+            </AppBarButton>
+            <AppBarSeparator/>
+            <AppBarToggleButton x:Name="ViewTilesButton" Label="磁贴" Tag="0" Click="OnViewModeClick">
+                <AppBarToggleButton.Icon>
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE80A;"/>
+                </AppBarToggleButton.Icon>
+            </AppBarToggleButton>
+            <AppBarToggleButton x:Name="ViewThumbsButton" Label="缩略图" Tag="1" Click="OnViewModeClick">
+                <AppBarToggleButton.Icon>
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8A9;"/>
+                </AppBarToggleButton.Icon>
+            </AppBarToggleButton>
+            <AppBarToggleButton x:Name="ViewListButton" Label="列表" Tag="2" Click="OnViewModeClick">
+                <AppBarToggleButton.Icon>
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8FD;"/>
+                </AppBarToggleButton.Icon>
+            </AppBarToggleButton>
+            <AppBarSeparator/>
+            <AppBarButton Label="导入照片" Click="OnImportClick">
+                <AppBarButton.Icon>
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE898;"/>
+                </AppBarButton.Icon>
+            </AppBarButton>
+        </CommandBar>
+
+        <!-- 磁贴 / 缩略图 -->
+        <GridView x:Name="PhotoGrid" Grid.Row="0"
+                  Margin="16,12,8,0"
+                  ItemsSource="{x:Bind Photos}"
+                  ItemTemplate="{StaticResource TileTemplate}"
+                  SelectionMode="None"
+                  IsItemClickEnabled="True"
+                  ItemClick="OnPhotoClick"
+                  Padding="0"
+                  Background="Transparent"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                  ScrollViewer.HorizontalScrollMode="Disabled"
+                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                  ScrollViewer.VerticalScrollMode="Enabled"
+                  ScrollViewer.IsVerticalRailEnabled="True"
+                  ScrollViewer.IsHorizontalRailEnabled="False">
+            <GridView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapGrid Orientation="Horizontal"/>
+                </ItemsPanelTemplate>
+            </GridView.ItemsPanel>
+        </GridView>
+
+        <!-- 列表 -->
+        <ListView x:Name="PhotoList" Grid.Row="0"
+                  Margin="16,12,8,0"
+                  Visibility="Collapsed"
+                  ItemsSource="{x:Bind Photos}"
+                  ItemTemplate="{StaticResource ListTemplate}"
+                  SelectionMode="None"
+                  IsItemClickEnabled="True"
+                  ItemClick="OnPhotoClick"
+                  ScrollViewer.IsVerticalRailEnabled="True"
+                  ScrollViewer.IsHorizontalRailEnabled="False"
+                  Padding="0"
+                  Background="Transparent">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    <Setter Property="Padding" Value="0"/>
+                    <Setter Property="MinHeight" Value="0"/>
+                </Style>
+            </ListView.ItemContainerStyle>
+        </ListView>
+
+        <!-- 空状态 / 加载状态 -->
+        <TextBlock x:Name="EmptyText" Grid.Row="0"
+                   Text=""
+                   Visibility="Collapsed"
+                   Foreground="{StaticResource TextSecondaryBrush}"
+                   FontSize="14"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   TextWrapping="Wrap"
+                   Margin="32"/>
+    </Grid>
+</Page>

@@ -1,0 +1,256 @@
+<UserControl
+    x:Class="LumiaLightroom.Views.EditPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LumiaLightroom.Views"
+    xmlns:controls="using:LumiaLightroom.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    d:DesignHeight="320" d:DesignWidth="400">
+    <UserControl.Resources>
+        <Style x:Key="AdjustSlider" TargetType="Slider" BasedOn="{StaticResource AdjustSliderStyle}">
+            <Setter Property="Minimum" Value="-100"/>
+            <Setter Property="Maximum" Value="100"/>
+            <Setter Property="TickFrequency" Value="1"/>
+            <Setter Property="StepFrequency" Value="1"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
+        <DataTemplate x:Key="LutStripTemplate">
+            <StackPanel Width="56" Margin="0,0,4,0">
+                <Rectangle Fill="{Binding PreviewBrush}" Height="44"/>
+                <TextBlock Text="{Binding Name}" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}"
+                           HorizontalAlignment="Center" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" ZoomMode="Disabled" IsVerticalRailEnabled="True" IsHorizontalRailEnabled="False" IsDeferredScrollingEnabled="False" ManipulationMode="System,TranslateY">
+        <StackPanel Margin="8,4,12,76">
+            <!-- 滤镜（收编进调色） -->
+            <TextBlock Text="滤镜" Style="{StaticResource SectionHeader}" Margin="0,0,0,6"/>
+            <ListView x:Name="PresetStrip"
+                      ItemsSource="{x:Bind LutPresets}"
+                      ItemTemplate="{StaticResource LutStripTemplate}"
+                      SelectionMode="Single"
+                      SelectionChanged="OnPresetSelectionChanged"
+                      Height="86"
+                      Padding="0"
+                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                      ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.IsHorizontalRailEnabled="True" ScrollViewer.IsVerticalRailEnabled="False"
+                      ScrollViewer.VerticalScrollMode="Disabled"
+                      ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                <ListView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <ItemsStackPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ListView.ItemsPanel>
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="Padding" Value="2"/>
+                        <Setter Property="MinWidth" Value="0"/>
+                        <Setter Property="MinHeight" Value="0"/>
+                    </Style>
+                </ListView.ItemContainerStyle>
+            </ListView>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="强度" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{Binding Value, ElementName=IntensitySlider, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider x:Name="IntensitySlider" Style="{StaticResource AdjustSliderStyle}" Minimum="0" Maximum="100" Value="100" ValueChanged="OnIntensityChanged"  HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
+                    </StackPanel>
+            <!-- 曲线 -->
+            <TextBlock Text="曲线" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <local:CurveControl/>
+            </Border>
+            <!-- 基础 -->
+            <TextBlock Text="基础" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="曝光" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Exposure, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.Exposure, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="对比度" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Contrast, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.Contrast, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <!-- 光线 -->
+            <TextBlock Text="光线" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="高光" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Highlights, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.Highlights, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="阴影" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Shadows, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.Shadows, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="白色" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Whites, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.Whites, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="黑色" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Blacks, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.Blacks, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <!-- 颜色 -->
+            <TextBlock Text="颜色" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="色温" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Temperature, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.Temperature, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="色调" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Tint, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.Tint, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="饱和度" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Saturation, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.Saturation, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="自然饱和度" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Vibrance, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.Vibrance, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="色相" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Hue, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.Hue, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <!-- 色调分离 -->
+            <TextBlock Text="色调分离" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="负值偏青蓝，正值偏暖橙"
+                               Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,4"/>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="高光" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.SplitHighlights, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.SplitHighlights, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="阴影" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.SplitShadows, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.SplitShadows, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <!-- 细节 -->
+            <TextBlock Text="细节" Style="{StaticResource SectionHeader}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="清晰度" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Clarity, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.Clarity, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="锐化" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Sharpness, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Value="{x:Bind Adjust.Sharpness, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0" Minimum="-100" Maximum="100"/>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="颗粒" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Grain, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Minimum="0" Maximum="100" Value="{x:Bind Adjust.Grain, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource SliderBlock}">
+                        <Grid>
+                            <TextBlock Text="褪色" Style="{StaticResource SliderLabel}"/>
+                            <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Fade, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                            </Border>
+                        </Grid>
+                        <controls:TouchSlider Style="{StaticResource AdjustSlider}" Minimum="0" Maximum="100" Value="{x:Bind Adjust.Fade, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

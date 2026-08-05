@@ -1,0 +1,74 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+# Publish / packaging
+[Aa]pp[Rr]eady/
+[Aa]pp[Pp]ackages/
+[Pp]ackage[Ll]ayout/
+*.appx
+*.appxbundle
+*.appxupload
+*.msix
+*.msixbundle
+*.pfx
+**/LumiaLightroom_TemporaryKey.pfx
+
+# Certificates (keep temp key, ignore others)
+*.cer
+*.cert
+
+# Runtime crash logs
+**/crash.log
+phone_crash.log
+
+# Device/debug collection artifacts
+/cam.json
+/headers.txt
+/ss.json
+/pkgs*.json
+/wdp_*.js
+/wdp_*.html
+/current_ui*.png
+**/BundleArtifacts/
+**/phone_shots/
+**/*screenshot.png
+**/*screenshot*.png
+*.ppm
+
+# Test results
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+
+# ReSharper
+_ReSharper*/
+*.[Rr]e[Ss]harper
+
+# Backup files
+*.bak
+*.tmp
+
+# AI tooling local state
+.reasonix/
+.claude/
+.agents/
+reasonix.toml
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
