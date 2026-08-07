@@ -33,6 +33,7 @@
             <SolidColorBrush x:Key="DividerBrush" Color="{StaticResource DividerColor}"/>
             <SolidColorBrush x:Key="TrackBrush" Color="{StaticResource TrackColor}"/>
             <SolidColorBrush x:Key="ValueChipBrush" Color="{StaticResource ValueChipColor}"/>
+            <SolidColorBrush x:Key="EditorCommandBarBrush" Color="#EE202020"/>
 
             <!-- 字号 -->
             <x:Double x:Key="AppTitleFontSize">30</x:Double>
@@ -79,6 +80,7 @@
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="Margin" Value="8,0,0,0"/>
                 <Setter Property="MinHeight" Value="32"/>
+                <Setter Property="Tag" Value="ThemeChip"/>
             </Style>
 
             <!-- 可编辑数值框 -->
@@ -100,7 +102,6 @@
                 <Setter Property="Minimum" Value="-100"/>
                 <Setter Property="Maximum" Value="100"/>
                 <Setter Property="ManipulationMode" Value="TranslateX,System"/>
-                <Setter Property="IsThumbToolTipEnabled" Value="False"/>
                 <Setter Property="HorizontalAlignment" Value="Stretch"/>
                 <Setter Property="VerticalAlignment" Value="Center"/>
                 <Setter Property="MinWidth" Value="0"/>
@@ -126,7 +127,7 @@
                 <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
                 <Setter Property="Padding" Value="12"/>
                 <Setter Property="Margin" Value="0,4,0,4"/>
-                <Setter Property="CornerRadius" Value="4"/>
+                <Setter Property="Tag" Value="ThemeCard"/>
             </Style>
 
             <!-- Metro：主按钮 = 强调色平铺色块 -->
@@ -137,7 +138,7 @@
                 <Setter Property="Padding" Value="16,8,16,8"/>
                 <Setter Property="MinWidth" Value="120"/>
                 <Setter Property="BorderThickness" Value="0"/>
-                <Setter Property="CornerRadius" Value="4"/>
+                <Setter Property="Tag" Value="ThemePrimaryButton"/>
             </Style>
 
             <!-- Metro：次按钮 = 透明底 + 2px 白边框（WP 经典按钮） -->
@@ -149,8 +150,34 @@
                 <Setter Property="MinWidth" Value="100"/>
                 <Setter Property="BorderBrush" Value="{StaticResource TextPrimaryBrush}"/>
                 <Setter Property="BorderThickness" Value="2"/>
-                <Setter Property="CornerRadius" Value="4"/>
+                <Setter Property="Tag" Value="ThemeSecondaryButton"/>
             </Style>
+
+            <!-- 两套主题的按钮几何：WP 经典直角，Win10 风格圆角。 -->
+            <ControlTemplate x:Key="ClassicButtonTemplate" TargetType="Button">
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                </Border>
+            </ControlTemplate>
+
+            <ControlTemplate x:Key="Win10ButtonTemplate" TargetType="Button">
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="5"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                </Border>
+            </ControlTemplate>
 
             <Style x:Key="OptionRadioButton" TargetType="RadioButton">
                 <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>

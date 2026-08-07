@@ -1,0 +1,43 @@
+<UserControl
+    x:Class="LumiaLightroom.Views.PreviewControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:canvas="using:Microsoft.Graphics.Canvas.UI.Xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    d:DesignHeight="240" d:DesignWidth="400">
+
+    <Grid>
+        <Border Background="{StaticResource SurfaceBrush}">
+            <!-- Native Image keeps the editor useful while Win2D initializes or an effect is unavailable. -->
+            <Image x:Name="SourceImage" Stretch="Uniform" Opacity="1"/>
+        </Border>
+        <Border Background="Transparent">
+            <canvas:CanvasControl x:Name="PreviewCanvas"
+                                  UseSharedDevice="True"
+                                  CreateResources="OnCreateResources"
+                                  Draw="OnDraw"
+                                  SizeChanged="OnPreviewSizeChanged"
+                                  PointerPressed="OnCanvasPointerPressed"
+                                  PointerMoved="OnCanvasPointerMoved"
+                                  PointerReleased="OnCanvasPointerReleased"
+                                  PointerCanceled="OnCanvasPointerReleased"
+                                   PointerCaptureLost="OnCanvasPointerReleased"/>
+        </Border>
+        <TextBlock x:Name="PreviewStatus" Text="正在加载照片…" Visibility="Collapsed"
+                   Foreground="#D9FFFFFF" FontSize="13"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <Border Background="#B2000000" Padding="6,2,6,2"
+                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,10,0,0">
+            <TextBlock x:Name="FileTypeText" Text="JPG" FontSize="11" Foreground="#E6E6E6" CharacterSpacing="40"/>
+        </Border>
+        <TextBlock x:Name="PreviewTitle" Text="示例样张" Foreground="White" FontSize="15" FontWeight="SemiBold"
+                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12,0,0,10"/>
+        <ToggleButton x:Name="CompareToggle" Content="原图"
+                      Checked="OnCompareChanged" Unchecked="OnCompareChanged"
+                      Background="#B2000000" Foreground="White"
+                      FontSize="12" Padding="10,4,10,4" MinWidth="0"
+                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,10,0"/>
+    </Grid>
+</UserControl>

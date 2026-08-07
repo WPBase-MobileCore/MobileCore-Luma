@@ -48,7 +48,6 @@
                             HorizontalAlignment="Stretch"
                             Foreground="{StaticResource AccentBrush}"
                             Background="{StaticResource TrackBrush}"
-                            IsThumbToolTipEnabled="False"
                             ValueChanged="OnQualityChanged"/>
                 </StackPanel>
             </Border>

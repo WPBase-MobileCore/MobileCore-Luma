@@ -26,6 +26,8 @@ namespace LumiaLightroom.Views
         public EditPage()
         {
             InitializeComponent();
+            ThemeManager.ApplyVisuals(this);
+            DataContext = this;
             Loaded += OnPageLoaded;
             Unloaded += OnPageUnloaded;
         }

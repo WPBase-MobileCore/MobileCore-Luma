@@ -19,7 +19,7 @@
                         </LinearGradientBrush>
                     </Rectangle.Fill>
                 </Rectangle>
-                <StackPanel VerticalAlignment="Bottom" Padding="10,8">
+                <StackPanel VerticalAlignment="Bottom" Margin="10,8">
                     <Border HorizontalAlignment="Left" Background="#99000000" Padding="6,2,6,2" Margin="0,0,0,4">
                         <TextBlock Text="{Binding FileType}" FontSize="11" Foreground="#E6E6E6" CharacterSpacing="40"/>
                     </Border>
@@ -38,7 +38,7 @@
 
         <CommandBar Grid.Row="2"
                     Background="{StaticResource SurfaceAltBrush}"
-                    DefaultLabelPosition="Bottom">
+                   >
             <CommandBar.Content>
                 <TextBlock x:Name="CountText"
                            Margin="12,0,12,0"
@@ -56,7 +56,7 @@
 
         <GridView x:Name="WorkGrid" Grid.Row="0"
                   Margin="16,12,8,0"
-                  ItemsSource="{x:Bind Works}"
+                  ItemsSource="{Binding Works}"
                   ItemTemplate="{StaticResource WorkTileTemplate}"
                   SelectionMode="None"
                   IsItemClickEnabled="True"

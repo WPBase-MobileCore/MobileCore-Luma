@@ -75,7 +75,7 @@ namespace LumiaLightroom.Services
             }
             catch (Exception ex)
             {
-                App.LogCrash("WorksLibrary.ReloadAsync", ex);
+                CrashLog.Write("WorksLibrary.ReloadAsync", ex);
                 System.Diagnostics.Debug.WriteLine("WorksLibrary.ReloadAsync: " + ex);
             }
             finally
@@ -125,7 +125,7 @@ namespace LumiaLightroom.Services
             }
             catch (Exception ex)
             {
-                App.LogCrash("WorksLibrary.AddFromExportAsync", ex);
+                CrashLog.Write("WorksLibrary.AddFromExportAsync", ex);
                 System.Diagnostics.Debug.WriteLine("WorksLibrary.AddFromExportAsync: " + ex);
                 return null;
             }
@@ -140,7 +140,7 @@ namespace LumiaLightroom.Services
             }
             catch (Exception ex)
             {
-                App.LogCrash("WorksLibrary.DeleteAsync", ex);
+                CrashLog.Write("WorksLibrary.DeleteAsync", ex);
                 System.Diagnostics.Debug.WriteLine("WorksLibrary.DeleteAsync: " + ex);
             }
             Works.Remove(photo);

@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using LumiaLightroom.Data;
 using LumiaLightroom.Models;
 using LumiaLightroom.Services;
@@ -8,6 +9,7 @@ using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media;
+using Windows.UI.Popups;
 
 namespace LumiaLightroom.Views
 {
@@ -35,6 +37,7 @@ namespace LumiaLightroom.Views
         public LayersPage()
         {
             InitializeComponent();
+            ThemeManager.ApplyVisuals(this);
             BuildStickerFlyout();
             BuildColorRow();
             Loaded += OnLoaded;
@@ -102,20 +105,86 @@ namespace LumiaLightroom.Views
 
         private async void OnAddTextClick(object sender, RoutedEventArgs e)
         {
-            var box = new TextBox { PlaceholderText = "输入文字", MaxLength = 60 };
-            // SecondaryButtonText：15063 / W10M 可用；CloseButtonText 需 1709+
-            var dialog = new ContentDialog
+            string text = await ShowTextInputAsync();
+            if (!string.IsNullOrWhiteSpace(text))
             {
-                Title = "添加文字",
-                Content = box,
-                PrimaryButtonText = "添加",
-                SecondaryButtonText = "取消",
-            };
-            ContentDialogResult result = await dialog.ShowAsync();
-            if (result == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(box.Text))
-            {
-                AddLayer(box.Text.Trim(), isSticker: false);
+                AddLayer(text.Trim(), isSticker: false);
             }
+        }
+
+        /// <summary>
+        /// WP8.1 没有 Windows 10 的 ContentDialog，这里用 Popup 保留文字输入能力。
+        /// </summary>
+        private async Task<string> ShowTextInputAsync()
+        {
+            var input = new TextBox
+            {
+                MaxLength = 60,
+                AcceptsReturn = false,
+                TextWrapping = TextWrapping.NoWrap,
+                Margin = new Thickness(0, 10, 0, 12),
+            };
+
+            var cancel = new Button
+            {
+                Content = "取消",
+                MinWidth = 80,
+                Margin = new Thickness(0, 0, 8, 0),
+            };
+            var add = new Button
+            {
+                Content = "添加",
+                MinWidth = 80,
+            };
+
+            var buttons = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+            };
+            buttons.Children.Add(cancel);
+            buttons.Children.Add(add);
+
+            var content = new StackPanel { Width = 300 };
+            content.Children.Add(new TextBlock
+            {
+                Text = "添加文字",
+                FontSize = 20,
+                Foreground = Application.Current.Resources["TextPrimaryBrush"] as Brush,
+            });
+            content.Children.Add(input);
+            content.Children.Add(buttons);
+
+            var card = new Border
+            {
+                Background = Application.Current.Resources["SurfaceBrush"] as Brush,
+                Padding = new Thickness(16),
+                Child = content,
+            };
+            var popup = new Popup
+            {
+                Child = card,
+                IsLightDismissEnabled = false,
+            };
+
+            var result = new TaskCompletionSource<string>();
+            cancel.Click += (s, e) =>
+            {
+                popup.IsOpen = false;
+                result.TrySetResult(null);
+            };
+            add.Click += (s, e) =>
+            {
+                popup.IsOpen = false;
+                result.TrySetResult(input.Text);
+            };
+
+            Windows.Foundation.Rect bounds = Window.Current.Bounds;
+            popup.HorizontalOffset = Math.Max(0, (bounds.Width - 332) / 2);
+            popup.VerticalOffset = Math.Max(0, (bounds.Height - 150) / 2);
+            popup.IsOpen = true;
+            input.Focus(FocusState.Programmatic);
+            return await result.Task;
         }
 
         private void AddLayer(string text, bool isSticker)

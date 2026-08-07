@@ -41,19 +41,19 @@
                         <Grid>
                             <TextBlock Text="强度" Style="{StaticResource SliderLabel}"/>
                             <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
-                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.BlurStrength, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{Binding Adjust.BlurStrength, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
                             </Border>
                         </Grid>
-                        <controls:TouchSlider Style="{StaticResource EffectSlider}" Value="{x:Bind Adjust.BlurStrength, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
+                        <controls:TouchSlider Style="{StaticResource EffectSlider}" Value="{Binding Adjust.BlurStrength, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
                     </StackPanel>
                     <StackPanel Style="{StaticResource SliderBlock}">
                         <Grid>
                             <TextBlock Text="范围" Style="{StaticResource SliderLabel}"/>
                             <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
-                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.FocusRadius, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{Binding Adjust.FocusRadius, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
                             </Border>
                         </Grid>
-                        <controls:TouchSlider Style="{StaticResource EffectSlider}" Minimum="5" Maximum="90" Value="{x:Bind Adjust.FocusRadius, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
+                        <controls:TouchSlider Style="{StaticResource EffectSlider}" Minimum="5" Maximum="90" Value="{Binding Adjust.FocusRadius, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
                     </StackPanel>
                     <TextBlock x:Name="AutoStatus" Text=""
                                Foreground="{StaticResource AccentBrush}" FontSize="12" Margin="0,2,0,0"/>
@@ -66,10 +66,10 @@
                         <Grid>
                             <TextBlock Text="强度" Style="{StaticResource SliderLabel}"/>
                             <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
-                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Mosaic, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{Binding Adjust.Mosaic, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
                             </Border>
                         </Grid>
-                        <controls:TouchSlider Style="{StaticResource EffectSlider}" Value="{x:Bind Adjust.Mosaic, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
+                        <controls:TouchSlider Style="{StaticResource EffectSlider}" Value="{Binding Adjust.Mosaic, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
                     </StackPanel>
             </Border>
             <!-- 暗角 -->
@@ -79,10 +79,10 @@
                         <Grid>
                             <TextBlock Text="强度" Style="{StaticResource SliderLabel}"/>
                             <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
-                                <TextBox Style="{StaticResource SliderValueBox}" Text="{x:Bind Adjust.Vignette, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
+                                <TextBox Style="{StaticResource SliderValueBox}" Text="{Binding Adjust.Vignette, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
                             </Border>
                         </Grid>
-                        <controls:TouchSlider Style="{StaticResource EffectSlider}" Value="{x:Bind Adjust.Vignette, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
+                        <controls:TouchSlider Style="{StaticResource EffectSlider}" Value="{Binding Adjust.Vignette, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
                     </StackPanel>
             </Border>
         </StackPanel>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using LumiaLightroom.Data;
 using LumiaLightroom.Services;
 using Microsoft.Graphics.Canvas;
+using Windows.ApplicationModel.Activation;
 using Windows.Storage;
 using Windows.Storage.Pickers;
 using Windows.Storage.Streams;
@@ -19,14 +20,20 @@ namespace LumiaLightroom.Views
     /// </summary>
     public sealed partial class ExportPage : UserControl
     {
+        public static ExportPage Current { get; private set; }
+
         private bool _exporting;
         private bool _sizesReady;
+        private bool _pendingPhoneExport;
+        private CanvasBitmapFileFormat _pendingPhoneFormat;
 
         public ExportPage()
         {
             try
             {
                 InitializeComponent();
+                ThemeManager.ApplyVisuals(this);
+                Current = this;
                 Loaded += OnLoaded;
             }
             catch (Exception ex)
@@ -129,10 +136,72 @@ namespace LumiaLightroom.Views
                     format = CanvasBitmapFileFormat.Jpeg;
                 }
 
+                #if WINDOWS_PHONE_APP
+                _pendingPhoneFormat = format;
+                _pendingPhoneExport = true;
+                picker.PickSaveFileAndContinue();
+                return;
+                #else
                 StorageFile file = await picker.PickSaveFileAsync();
                 if (file == null)
                 {
                     SetStatus("已取消");
+                    return;
+                }
+
+                await ExportToFileAsync(file, format);
+                #endif
+            }
+            catch (Exception ex)
+            {
+                App.LogCrash("ExportClick", ex);
+                System.Diagnostics.Debug.WriteLine("Export failed: " + ex);
+                SetStatus("导出失败：" + ex.Message);
+            }
+            finally
+            {
+                _exporting = false;
+                if (ExportButton != null) ExportButton.IsEnabled = true;
+            }
+        }
+
+        public static async void ContinueFileSave(FileSavePickerContinuationEventArgs args)
+        {
+            ExportPage page = Current;
+            if (page == null || args == null || !page._pendingPhoneExport) return;
+
+            page._pendingPhoneExport = false;
+            if (args.File == null)
+            {
+                page.SetStatus("已取消");
+                return;
+            }
+
+            page._exporting = true;
+            if (page.ExportButton != null) page.ExportButton.IsEnabled = false;
+            try
+            {
+                await page.ExportToFileAsync(args.File, page._pendingPhoneFormat);
+            }
+            catch (Exception ex)
+            {
+                App.LogCrash("ExportContinuation", ex);
+                page.SetStatus("导出失败：" + ex.Message);
+            }
+            finally
+            {
+                page._exporting = false;
+                if (page.ExportButton != null) page.ExportButton.IsEnabled = true;
+            }
+        }
+
+        private async System.Threading.Tasks.Task ExportToFileAsync(StorageFile file, CanvasBitmapFileFormat format)
+        {
+                var session = PhotoSession.Current;
+                CanvasBitmap src = await session.GetSourceBitmapAsync();
+                if (src == null)
+                {
+                    SetStatus("没有可导出的图片");
                     return;
                 }
 
@@ -217,18 +286,6 @@ namespace LumiaLightroom.Views
                         SetStatus("已导出 " + outW + "×" + outH + " → " + file.Name);
                     }
                 }
-            }
-            catch (Exception ex)
-            {
-                App.LogCrash("ExportClick", ex);
-                System.Diagnostics.Debug.WriteLine("Export failed: " + ex);
-                SetStatus("导出失败：" + ex.Message);
-            }
-            finally
-            {
-                _exporting = false;
-                if (ExportButton != null) ExportButton.IsEnabled = true;
-            }
         }
 
         private void SetStatus(string text)

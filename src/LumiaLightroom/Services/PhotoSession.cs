@@ -105,11 +105,8 @@ namespace LumiaLightroom.Services
                 System.Diagnostics.Debug.WriteLine("PhotoSession.LoadBitmapAsync failed: " + ex);
                 try
                 {
-                    string path = System.IO.Path.Combine(
-                        ApplicationData.Current.LocalFolder.Path, "crash.log");
-                    System.IO.File.AppendAllText(path,
-                        "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] LoadBitmapAsync [" +
-                        (file != null ? file.Name : "sample") + "]: " + ex + "\r\n\r\n");
+                    CrashLog.Write(
+                        "LoadBitmapAsync [" + (file != null ? file.Name : "sample") + "]", ex);
                 }
                 catch { }
                 return null;

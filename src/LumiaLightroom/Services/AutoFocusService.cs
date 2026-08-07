@@ -1,10 +1,14 @@
 using System;
-using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Graphics.Canvas;
+#if !WINDOWS_PHONE_APP
+using System.Linq;
 using Windows.AI.MachineLearning;
 using Windows.Foundation.Metadata;
+#endif
 using Windows.Storage;
+using Windows.Storage.Streams;
+using Windows.Graphics.Imaging;
 
 namespace LumiaLightroom.Services
 {
@@ -20,28 +24,40 @@ namespace LumiaLightroom.Services
     {
         private const int ModelSize = 320;
 
+#if !WINDOWS_PHONE_APP
         private static LearningModel _model;
         private static LearningModelSession _session;
         private static string _inputName;
         private static string _outputName;
+#endif
 
         /// <summary>最近一次成功推理所用的后端名（供界面显示）。</summary>
         public static string LastBackendName { get; private set; } = "";
 
-        public static bool IsWinMlSupported =>
-            ApiInformation.IsTypePresent("Windows.AI.MachineLearning.LearningModel");
+        public static bool IsWinMlSupported
+        {
+#if WINDOWS_PHONE_APP
+            get { return false; }
+#else
+            get { return ApiInformation.IsTypePresent("Windows.AI.MachineLearning.LearningModel"); }
+#endif
+        }
 
         /// <summary>对给定位图计算主体掩膜（BGRA，alpha=主体置信度）。失败返回 null。</summary>
         public static async Task<CanvasBitmap> ComputeMaskAsync(CanvasBitmap source)
         {
             if (source == null) return null;
 
-            CanvasBitmap mask = await TryWinMlAsync(source);
+            CanvasBitmap mask;
+
+#if !WINDOWS_PHONE_APP
+            mask = await TryWinMlAsync(source);
             if (mask != null)
             {
                 LastBackendName = "U²-Net";
                 return mask;
             }
+#endif
 
             mask = await TrySpectralAsync(source);
             if (mask != null)
@@ -54,8 +70,9 @@ namespace LumiaLightroom.Services
             return null;
         }
 
-        // ---- 后端 1：WinML + U²-Net ----
+        // ---- 后端 1：WinML + U²-Net（Windows 10/UWP only） ----
 
+#if !WINDOWS_PHONE_APP
         private static async Task<CanvasBitmap> TryWinMlAsync(CanvasBitmap source)
         {
             try
@@ -105,7 +122,7 @@ namespace LumiaLightroom.Services
                 {
                     maskValues[i] = (values[i] - min) / range;
                 }
-                return MaskToBitmap(maskValues, ModelSize);
+                return await MaskToBitmapAsync(maskValues, ModelSize);
             }
             catch (Exception ex)
             {
@@ -133,6 +150,7 @@ namespace LumiaLightroom.Services
                 _session = null;
             }
         }
+#endif
 
         // ---- 后端 2：谱残差显著性（全平台）----
 
@@ -143,7 +161,7 @@ namespace LumiaLightroom.Services
                 var device = CanvasDevice.GetSharedDevice();
                 byte[] pixels = ResizeToBgra(device, source, SpectralSaliency.Size);
                 float[] mask = await Task.Run(() => SpectralSaliency.Compute(pixels));
-                return MaskToBitmap(mask, SpectralSaliency.Size);
+                return await MaskToBitmapAsync(mask, SpectralSaliency.Size);
             }
             catch (Exception ex)
             {
@@ -166,7 +184,7 @@ namespace LumiaLightroom.Services
             }
         }
 
-        private static CanvasBitmap MaskToBitmap(float[] values, int size)
+        private static async Task<CanvasBitmap> MaskToBitmapAsync(float[] values, int size)
         {
             var pixels = new byte[size * size * 4];
             for (int i = 0; i < size * size && i < values.Length; i++)
@@ -177,9 +195,21 @@ namespace LumiaLightroom.Services
                 pixels[i * 4 + 2] = a;
                 pixels[i * 4 + 3] = a;
             }
-            return CanvasBitmap.CreateFromBytes(
-                CanvasDevice.GetSharedDevice(), pixels, size, size,
-                Windows.Graphics.DirectX.DirectXPixelFormat.B8G8R8A8UIntNormalized);
+            using (var stream = new InMemoryRandomAccessStream())
+            {
+                var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+                encoder.SetPixelData(
+                    BitmapPixelFormat.Bgra8,
+                    BitmapAlphaMode.Straight,
+                    (uint)size,
+                    (uint)size,
+                    96,
+                    96,
+                    pixels);
+                await encoder.FlushAsync();
+                stream.Seek(0);
+                return await CanvasBitmap.LoadAsync(CanvasDevice.GetSharedDevice(), stream);
+            }
         }
     }
 }

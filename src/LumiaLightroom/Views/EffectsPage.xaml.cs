@@ -20,6 +20,8 @@ namespace LumiaLightroom.Views
         public EffectsPage()
         {
             InitializeComponent();
+            ThemeManager.ApplyVisuals(this);
+            DataContext = this;
             Loaded += OnLoaded;
         }
 
@@ -36,7 +38,8 @@ namespace LumiaLightroom.Views
 
         private async void OnBlurModeChecked(object sender, RoutedEventArgs e)
         {
-            if (!(sender is RadioButton rb) || rb.Tag == null) return;
+            RadioButton rb = sender as RadioButton;
+            if (rb == null || rb.Tag == null) return;
             int mode = int.Parse((string)rb.Tag);
             if (Adjust.BlurMode != mode)
             {

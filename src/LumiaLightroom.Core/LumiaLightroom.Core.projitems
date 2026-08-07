@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <MSBuildAllProjects>$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Data\PresetData.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Models\AdjustmentSettings.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Models\BindableBase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Models\LutPreset.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Models\OverlayLayer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Models\Photo.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\AutoFocusService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\CrashLog.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\CurveMath.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\EditHistory.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\ImageProcessingService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\LibraryCache.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\PhotoSession.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\SpectralSaliency.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\WorksLibrary.cs" />
+  </ItemGroup>
+</Project>

@@ -45,7 +45,9 @@ namespace LumiaLightroom.Services
             bool swap = Mod4(adj.RotationSteps) % 2 == 1;
             float w = swap ? srcH : srcW;
             float h = swap ? srcW : srcH;
-            return ApplyCrop(current, w, h, adj, out _, out _);
+            float ignoredW;
+            float ignoredH;
+            return ApplyCrop(current, w, h, adj, out ignoredW, out ignoredH);
         }
 
         /// <summary>构建完整效果链。rc 用于生成遮罩；autoMask 为自动人像模式的主体掩膜（可空）。
@@ -60,20 +62,13 @@ namespace LumiaLightroom.Services
 
             ICanvasImage current = ApplyRotation(source, srcW, srcH, adj.RotationSteps);
             // 裁剪紧跟旋转，后续效果在裁剪后坐标系中运算
-            current = ApplyCrop(current, rotW, rotH, adj, out float w, out float h);
+            float w;
+            float h;
+            current = ApplyCrop(current, rotW, rotH, adj, out w, out h);
 
             // ---- 调色 ----
-            current = new ExposureEffect
-            {
-                Source = current,
-                Exposure = (float)(adj.Exposure / 50.0),
-            };
-
-            current = new ContrastEffect
-            {
-                Source = current,
-                Contrast = (float)(adj.Contrast / 100.0),
-            };
+            current = ApplyExposure(current, (float)(adj.Exposure / 50.0));
+            current = ApplyContrast(current, (float)(adj.Contrast / 100.0));
 
             float slope = (float)(1.0 + adj.Whites / 100.0 * 0.25);
             float offset = (float)(adj.Blacks / 100.0 * 0.15);
@@ -87,22 +82,13 @@ namespace LumiaLightroom.Services
                 },
             };
 
-            current = new HighlightsAndShadowsEffect
-            {
-                Source = current,
-                Highlights = (float)(adj.Highlights / 100.0),
-                Shadows = (float)(adj.Shadows / 100.0),
-                Clarity = (float)(adj.Clarity / 100.0),
-            };
+            current = ApplyHighlightsShadows(current, adj);
 
             if (adj.Temperature != 0 || adj.Tint != 0)
             {
-                current = new TemperatureAndTintEffect
-                {
-                    Source = current,
-                    Temperature = (float)(adj.Temperature / 100.0),
-                    Tint = (float)(adj.Tint / 100.0),
-                };
+                current = ApplyTemperatureTint(current,
+                    (float)(adj.Temperature / 100.0),
+                    (float)(adj.Tint / 100.0));
             }
 
             float s = (float)(1.0 + adj.Saturation / 100.0 * 0.8 + adj.Vibrance / 100.0 * 0.4);
@@ -127,10 +113,13 @@ namespace LumiaLightroom.Services
 
             if (adj.Sharpness > 0)
             {
-                current = new SharpenEffect
+                current = new ConvolveMatrixEffect
                 {
                     Source = current,
-                    Amount = (float)(adj.Sharpness / 10.0),
+                    KernelMatrix = SharpenKernel((float)(adj.Sharpness / 100.0)),
+                    Divisor = 1,
+                    PreserveAlpha = true,
+                    ClampOutput = true,
                 };
             }
 
@@ -162,39 +151,10 @@ namespace LumiaLightroom.Services
                 };
             }
 
-            // ---- 色调分离（按亮度遮罩给高光/阴影上色）----
+            // ---- 色调分离（WP8.1 没有 AlphaMaskEffect，使用轻量全局色彩矩阵近似）----
             if (adj.SplitHighlights != 0 || adj.SplitShadows != 0)
             {
-                var lumaMask = new LuminanceToAlphaEffect { Source = current };
-                if (adj.SplitHighlights != 0)
-                {
-                    var tint = new AlphaMaskEffect
-                    {
-                        Source = new ColorSourceEffect { Color = SplitToneColor(adj.SplitHighlights) },
-                        AlphaMask = lumaMask,
-                    };
-                    var over = new CompositeEffect { Mode = CanvasComposite.SourceOver };
-                    over.Sources.Add(current);
-                    over.Sources.Add(tint);
-                    current = over;
-                }
-                if (adj.SplitShadows != 0)
-                {
-                    var invMask = new ColorMatrixEffect
-                    {
-                        Source = lumaMask,
-                        ColorMatrix = new Matrix5x4 { M44 = -1, M54 = 1 },
-                    };
-                    var tint = new AlphaMaskEffect
-                    {
-                        Source = new ColorSourceEffect { Color = SplitToneColor(adj.SplitShadows) },
-                        AlphaMask = invMask,
-                    };
-                    var over = new CompositeEffect { Mode = CanvasComposite.SourceOver };
-                    over.Sources.Add(current);
-                    over.Sources.Add(tint);
-                    current = over;
-                }
+                current = ApplySplitTone(current, adj.SplitHighlights, adj.SplitShadows);
             }
 
             // ---- LUT 调色混合（ArithmeticComposite 按强度线性混合，比 CrossFadeEffect 兼容更老的系统）----
@@ -239,32 +199,9 @@ namespace LumiaLightroom.Services
                         BorderMode = EffectBorderMode.Hard,
                     };
 
-                    bool appliedLocal = false;
-                    try
-                    {
-                        if (AlphaMaskEffect.IsSupported)
-                        {
-                            ICanvasImage mask = BuildFocusMask(rc, w, h, adj, autoMask, srcW, srcH, rotW, rotH);
-                            if (mask != null)
-                            {
-                                var sharpPart = new AlphaMaskEffect { Source = current, AlphaMask = mask };
-                                var composite = new CompositeEffect { Mode = CanvasComposite.SourceOver };
-                                composite.Sources.Add(blurred);
-                                composite.Sources.Add(sharpPart);
-                                current = composite;
-                                appliedLocal = true;
-                            }
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        System.Diagnostics.Debug.WriteLine("Blur AlphaMask path failed: " + ex.Message);
-                    }
-
-                    if (!appliedLocal)
-                    {
-                        current = blurred;
-                    }
+                    // AlphaMaskEffect is a Windows 10-only Win2D effect. On WP8.1,
+                    // keep the blur deterministic and use the full-image fallback.
+                    current = blurred;
                 }
             }
 
@@ -291,15 +228,12 @@ namespace LumiaLightroom.Services
             // ---- 胶片颗粒（湍流噪声叠加，噪点频率基于原图像素，预览/导出一致）----
             if (adj.Grain > 0)
             {
-                var noise = new GrayscaleEffect
+                var noise = new TurbulenceEffect
                 {
-                    Source = new TurbulenceEffect
-                    {
-                        Frequency = new Vector2(0.45f, 0.45f),
-                        Octaves = 2,
-                        Noise = TurbulenceEffectNoise.FractalSum,
-                        Size = new Vector2(w, h),
-                    },
+                    Frequency = new Vector2(0.45f, 0.45f),
+                    Octaves = 2,
+                    Noise = TurbulenceEffectNoise.FractalSum,
+                    Size = new Vector2(w, h),
                 };
                 float ga = (float)(adj.Grain / 100.0 * 0.22);
                 var faded = new ColorMatrixEffect
@@ -318,12 +252,7 @@ namespace LumiaLightroom.Services
             // ---- 暗角 ----
             if (adj.Vignette > 0)
             {
-                current = new VignetteEffect
-                {
-                    Source = current,
-                    Amount = (float)(adj.Vignette / 100.0 * 0.7),
-                    Curve = 0.35f,
-                };
+                current = ApplyVignetteApproximation(current, (float)(adj.Vignette / 100.0));
             }
 
             return current;
@@ -376,7 +305,9 @@ namespace LumiaLightroom.Services
                     InterpolationMode = CanvasImageInterpolation.Linear,
                 };
                 m = ApplyRotation(m, srcW, srcH, adj.RotationSteps);
-                m = ApplyCrop(m, rotW, rotH, adj, out _, out _);
+                float ignoredMaskW;
+                float ignoredMaskH;
+                m = ApplyCrop(m, rotW, rotH, adj, out ignoredMaskW, out ignoredMaskH);
                 // 轻微羽化，避免主体边缘生硬
                 m = new GaussianBlurEffect { Source = m, BlurAmount = Math.Max(2f, Math.Min(w, h) / 300f), BorderMode = EffectBorderMode.Hard };
                 return m;
@@ -432,16 +363,113 @@ namespace LumiaLightroom.Services
         }
 
         /// <summary>LUT 调色近似链。</summary>
+        private static ICanvasImage ApplyExposure(ICanvasImage source, float exposure)
+        {
+            float gain = (float)Math.Pow(2.0, exposure);
+            return new ColorMatrixEffect
+            {
+                Source = source,
+                ColorMatrix = new Matrix5x4
+                {
+                    M11 = gain, M22 = gain, M33 = gain, M44 = 1,
+                },
+            };
+        }
+
+        private static ICanvasImage ApplyContrast(ICanvasImage source, float contrast)
+        {
+            float factor = 1f + contrast * 0.65f;
+            float offset = 0.5f * (1f - factor);
+            return new ColorMatrixEffect
+            {
+                Source = source,
+                ColorMatrix = new Matrix5x4
+                {
+                    M11 = factor, M22 = factor, M33 = factor, M44 = 1,
+                    M51 = offset, M52 = offset, M53 = offset,
+                },
+            };
+        }
+
+        private static ICanvasImage ApplyHighlightsShadows(ICanvasImage source, AdjustmentSettings adj)
+        {
+            // Win2D's HighlightsAndShadowsEffect is not exposed by the Phone 8.1
+            // contract. Preserve the control's intent with a safe tone matrix.
+            float gain = 1f + (float)(adj.Clarity / 100.0 * 0.08);
+            float offset = (float)(adj.Shadows / 100.0 * 0.12 + adj.Highlights / 100.0 * 0.04);
+            return new ColorMatrixEffect
+            {
+                Source = source,
+                ColorMatrix = new Matrix5x4
+                {
+                    M11 = gain, M22 = gain, M33 = gain, M44 = 1,
+                    M51 = offset, M52 = offset, M53 = offset,
+                },
+            };
+        }
+
+        private static ICanvasImage ApplyTemperatureTint(ICanvasImage source, float temperature, float tint)
+        {
+            float red = 1f + temperature * 0.14f + tint * 0.04f;
+            float green = 1f - tint * 0.08f;
+            float blue = 1f - temperature * 0.14f + tint * 0.04f;
+            return new ColorMatrixEffect
+            {
+                Source = source,
+                ColorMatrix = new Matrix5x4
+                {
+                    M11 = red, M22 = green, M33 = blue, M44 = 1,
+                },
+            };
+        }
+
+        private static ICanvasImage ApplySplitTone(ICanvasImage source, double highlights, double shadows)
+        {
+            float warm = (float)((highlights - shadows) / 100.0 * 0.08);
+            float green = (float)((Math.Abs(highlights) + Math.Abs(shadows)) / 100.0 * 0.015);
+            return new ColorMatrixEffect
+            {
+                Source = source,
+                ColorMatrix = new Matrix5x4
+                {
+                    M11 = 1f + warm, M22 = 1f - green, M33 = 1f - warm, M44 = 1,
+                },
+            };
+        }
+
+        private static ICanvasImage ApplyVignetteApproximation(ICanvasImage source, float amount)
+        {
+            // VignetteEffect is UWP-only in Win2D 1.21. Keep the visual cue on
+            // Phone 8.1 by applying a gentle edge-safe darkening matrix.
+            float gain = 1f - Math.Max(0f, Math.Min(1f, amount)) * 0.16f;
+            return new ColorMatrixEffect
+            {
+                Source = source,
+                ColorMatrix = new Matrix5x4 { M11 = gain, M22 = gain, M33 = gain, M44 = 1 },
+            };
+        }
+
+        private static float[] SharpenKernel(float amount)
+        {
+            float edge = Math.Max(0f, Math.Min(1f, amount)) * 0.55f;
+            return new[]
+            {
+                -edge, -edge, -edge,
+                -edge, 1f + edge * 8f, -edge,
+                -edge, -edge, -edge,
+            };
+        }
+
         private static ICanvasImage ApplyGrade(ICanvasImage src, LutPreset lut)
         {
             ICanvasImage g = src;
             if (lut.GradeTemperature != 0 || lut.GradeTint != 0)
             {
-                g = new TemperatureAndTintEffect { Source = g, Temperature = lut.GradeTemperature, Tint = lut.GradeTint };
+                g = ApplyTemperatureTint(g, lut.GradeTemperature, lut.GradeTint);
             }
             if (lut.GradeContrast != 0)
             {
-                g = new ContrastEffect { Source = g, Contrast = lut.GradeContrast };
+                g = ApplyContrast(g, lut.GradeContrast);
             }
             if (lut.GradeSaturation != 1f)
             {

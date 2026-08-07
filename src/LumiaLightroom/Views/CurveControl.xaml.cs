@@ -51,7 +51,8 @@ namespace LumiaLightroom.Views
 
         private void OnChannelClick(object sender, RoutedEventArgs e)
         {
-            if (sender is Button b && b.Tag != null)
+            Button b = sender as Button;
+            if (b != null && b.Tag != null)
             {
                 _channel = int.Parse((string)b.Tag);
                 UpdateChannelButtons();

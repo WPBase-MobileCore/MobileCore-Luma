@@ -38,15 +38,15 @@ namespace LumiaLightroom.Models
         private double _intensity = 100;
         public double Intensity
         {
-            get => _intensity;
-            set => SetProperty(ref _intensity, value);
+            get { return _intensity; }
+            set { SetProperty(ref _intensity, value); }
         }
 
         private bool _isSelected;
         public bool IsSelected
         {
-            get => _isSelected;
-            set => SetProperty(ref _isSelected, value);
+            get { return _isSelected; }
+            set { SetProperty(ref _isSelected, value); }
         }
 
         /// <summary>预览渐变画笔，供 XAML 直接绑定。</summary>

@@ -4,14 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:LumiaLightroom.Views"
     Background="{StaticResource BackgroundBrush}">
-    <Page.Resources>
-        <AcrylicBrush x:Key="EditorCommandBarBrush"
-                      BackgroundSource="Backdrop"
-                      TintColor="#202020"
-                      TintOpacity="0.82"
-                      FallbackColor="#EE1B1B1B"/>
-    </Page.Resources>
-
     <Grid x:Name="RootGrid" Background="{StaticResource BackgroundBrush}">
         <!-- The photo remains full-screen; tools float above it only when opened. -->
         <Grid x:Name="PreviewHost" Background="{StaticResource BackgroundBrush}">
@@ -71,11 +63,12 @@
                 </Grid>
             </Border>
 
-        <Border HorizontalAlignment="Center" VerticalAlignment="Bottom"
+        <Border x:Name="EditorCommandBarHost" Tag="ThemeCommandBar"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom"
                 Width="360" Height="52"
                 Background="{StaticResource EditorCommandBarBrush}">
             <CommandBar x:Name="EditorCommandBar" ToolTipService.ToolTip="编辑工具"
-                        IsOpen="False" DefaultLabelPosition="Bottom"
+                        IsOpen="False"
                         HorizontalContentAlignment="Center"
                         Background="Transparent">
                 <AppBarButton x:Name="TabAdjust" Icon="Edit" Label="调色" Tag="0" Click="OnToolTabClick"/>

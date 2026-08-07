@@ -4,70 +4,78 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="{StaticResource BackgroundBrush}">
 
+    <!-- WP8.1 没有 SplitView；普通 Grid 抽屉由代码切换成两套不同的密度和标题比例。 -->
     <Grid Background="{StaticResource BackgroundBrush}">
-        <SplitView x:Name="ShellSplitView"
-                   DisplayMode="CompactOverlay"
-                   IsPaneOpen="False"
-                   CompactPaneLength="52"
-                   OpenPaneLength="240"
-                   Background="{StaticResource SurfaceBrush}">
-            <SplitView.Pane>
-                <Grid Background="{StaticResource SurfaceBrush}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Button x:Name="PaneButton" Grid.Row="0"
-                            Click="OnPaneButtonClick"
-                            Width="52" Height="52"
-                            HorizontalAlignment="Left"
-                            Background="Transparent" BorderThickness="0"
-                            Padding="14" ToolTipService.ToolTip="导航菜单">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE700;"/>
-                    </Button>
-                    <ListView x:Name="SectionList" Grid.Row="1"
-                              SelectionMode="Single"
-                              IsItemClickEnabled="True"
-                              SelectionChanged="OnSectionSelectionChanged"
-                              Background="Transparent"
-                              BorderThickness="0">
-                        <ListViewItem Tag="library" Padding="12,12">
-                            <StackPanel Orientation="Horizontal">
-                                <SymbolIcon Symbol="Pictures" Width="24"/>
-                                <TextBlock Text="图库" Margin="16,0,0,0"
-                                           VerticalAlignment="Center" FontSize="14"/>
-                            </StackPanel>
-                        </ListViewItem>
-                        <ListViewItem Tag="works" Padding="12,12">
-                            <StackPanel Orientation="Horizontal">
-                                <SymbolIcon Symbol="Folder" Width="24"/>
-                                <TextBlock Text="作品" Margin="16,0,0,0"
-                                           VerticalAlignment="Center" FontSize="14"/>
-                            </StackPanel>
-                        </ListViewItem>
-                    </ListView>
-                </Grid>
-            </SplitView.Pane>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="NavigationColumn" Width="0"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-            <SplitView.Content>
-                <Grid Background="{StaticResource BackgroundBrush}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Height="52"
-                          Background="{StaticResource SurfaceAltBrush}">
-                        <TextBlock Text="Lumia Lightroom"
-                                   Margin="20,0,0,0"
-                                   VerticalAlignment="Center"
-                                   FontSize="20" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextPrimaryBrush}"/>
-                    </Grid>
-                    <Frame x:Name="ContentFrame" Grid.Row="1"
-                           Background="{StaticResource BackgroundBrush}"
-                           NavigationFailed="OnContentNavigationFailed"/>
-                </Grid>
-            </SplitView.Content>
-        </SplitView>
+        <Grid x:Name="NavigationPane" Grid.Column="0" Background="{StaticResource SurfaceBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <TextBlock x:Name="NavigationTitle" Grid.Row="0" Text="导航" Margin="16,0"
+                       VerticalAlignment="Center" FontSize="18"
+                       Foreground="{StaticResource TextPrimaryBrush}"/>
+            <ListView x:Name="SectionList" Grid.Row="1"
+                      SelectionMode="Single"
+                      IsItemClickEnabled="True"
+                      SelectionChanged="OnSectionSelectionChanged"
+                      Background="Transparent"
+                      BorderThickness="0">
+                <ListViewItem Tag="library" Padding="12,12">
+                    <StackPanel Orientation="Horizontal">
+                        <SymbolIcon Symbol="Pictures" Width="24"/>
+                        <TextBlock Text="图库" Margin="16,0,0,0"
+                                   VerticalAlignment="Center" FontSize="14"/>
+                    </StackPanel>
+                </ListViewItem>
+                <ListViewItem Tag="works" Padding="12,12">
+                    <StackPanel Orientation="Horizontal">
+                        <SymbolIcon Symbol="Folder" Width="24"/>
+                        <TextBlock Text="作品" Margin="16,0,0,0"
+                                   VerticalAlignment="Center" FontSize="14"/>
+                    </StackPanel>
+                </ListViewItem>
+            </ListView>
+        </Grid>
+
+        <Grid Grid.Column="1" Background="{StaticResource BackgroundBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid x:Name="ShellHeader" Grid.Row="0" Height="52" Background="{StaticResource SurfaceAltBrush}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="PaneColumn" Width="52"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="PaneButton" Grid.Column="0"
+                        Click="OnPaneButtonClick"
+                        Width="52" Height="52"
+                        Background="Transparent" BorderThickness="0"
+                        Padding="14" ToolTipService.ToolTip="导航菜单">
+                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE700;"/>
+                </Button>
+                <TextBlock x:Name="ShellTitle" Grid.Column="1" Text="Lumia Lightroom"
+                           Margin="4,0,0,0"
+                           VerticalAlignment="Center"
+                           FontSize="20" FontWeight="SemiBold"
+                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                <Button x:Name="ThemeButton" Grid.Column="2"
+                        Click="OnThemeButtonClick"
+                        Content="WP 经典"
+                        Margin="0,0,8,0" Padding="8,4"
+                        Background="Transparent"
+                        Foreground="{StaticResource TextPrimaryBrush}"
+                        BorderThickness="0"/>
+            </Grid>
+            <Frame x:Name="ContentFrame" Grid.Row="1"
+                   Background="{StaticResource BackgroundBrush}"
+                   NavigationFailed="OnContentNavigationFailed"/>
+        </Grid>
     </Grid>
 </Page>

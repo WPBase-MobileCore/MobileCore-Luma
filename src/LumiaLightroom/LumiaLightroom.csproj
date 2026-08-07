@@ -9,20 +9,27 @@
     <RootNamespace>LumiaLightroom</RootNamespace>
     <AssemblyName>LumiaLightroom</AssemblyName>
     <DefaultLanguage>zh-CN</DefaultLanguage>
-    <TargetPlatformIdentifier>UAP</TargetPlatformIdentifier>
-    <TargetPlatformVersion Condition=" '$(TargetPlatformVersion)' == '' ">10.0.19041.0</TargetPlatformVersion>
-    <TargetPlatformMinVersion>10.0.15063.0</TargetPlatformMinVersion>
-    <MinimumVisualStudioVersion>14</MinimumVisualStudioVersion>
+    <TargetPlatformIdentifier>WindowsPhoneApp</TargetPlatformIdentifier>
+    <TargetPlatformVersion>8.1</TargetPlatformVersion>
+    <TargetPlatformMinVersion>8.1</TargetPlatformMinVersion>
+    <RuntimeIdentifiers>win-x86;win-arm;win-x86-aot;win-arm-aot</RuntimeIdentifiers>
+    <MinimumVisualStudioVersion>12</MinimumVisualStudioVersion>
     <FileAlignment>512</FileAlignment>
-    <ProjectTypeGuids>{A5A43C5B-DE2A-4C0C-9213-0A381AF9435A};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+    <!-- Keep shared code compilable by the C# compiler shipped with VS2015. -->
+    <LangVersion>6</LangVersion>
+    <ProjectTypeGuids>{76F1466A-8B6D-4E39-A767-685A06062A39};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
     <WindowsXamlEnableSupport>true</WindowsXamlEnableSupport>
-    <PackageCertificateKeyFile>LumiaLightroom_TemporaryKey.pfx</PackageCertificateKeyFile>
-    <AppxPackageSigningEnabled>True</AppxPackageSigningEnabled>
+    <!-- The original certificate is not checked in. Set these properties locally when signing a release package. -->
+    <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- NuGet 3/MSBuild 14 does not define NuGetPackageRoot for PackageReference projects. -->
+    <NuGetPackageRoot Condition="'$(NuGetPackageRoot)' == ''">$(UserProfile)\.nuget\packages\</NuGetPackageRoot>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x86'">
     <DebugSymbols>true</DebugSymbols>
     <OutputPath>bin\x86\Debug\</OutputPath>
-    <DefineConstants>DEBUG;TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+    <DefineConstants>DEBUG;TRACE;NETFX_CORE;WINDOWS_PHONE_APP</DefineConstants>
     <NoWarn>;2008</NoWarn>
     <DebugType>full</DebugType>
     <PlatformTarget>x86</PlatformTarget>
@@ -32,7 +39,7 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x86'">
     <OutputPath>bin\x86\Release\</OutputPath>
-    <DefineConstants>TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+    <DefineConstants>TRACE;NETFX_CORE;WINDOWS_PHONE_APP</DefineConstants>
     <Optimize>true</Optimize>
     <NoWarn>;2008</NoWarn>
     <DebugType>pdbonly</DebugType>
@@ -42,31 +49,10 @@
     <Prefer32Bit>true</Prefer32Bit>
     <UseDotNetNativeToolchain>true</UseDotNetNativeToolchain>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
-    <DebugSymbols>true</DebugSymbols>
-    <OutputPath>bin\x64\Debug\</OutputPath>
-    <DefineConstants>DEBUG;TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
-    <NoWarn>;2008</NoWarn>
-    <DebugType>full</DebugType>
-    <PlatformTarget>x64</PlatformTarget>
-    <UseVSHostingProcess>false</UseVSHostingProcess>
-    <ErrorReport>prompt</ErrorReport>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">
-    <OutputPath>bin\x64\Release\</OutputPath>
-    <DefineConstants>TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
-    <Optimize>true</Optimize>
-    <NoWarn>;2008</NoWarn>
-    <DebugType>pdbonly</DebugType>
-    <PlatformTarget>x64</PlatformTarget>
-    <UseVSHostingProcess>false</UseVSHostingProcess>
-    <ErrorReport>prompt</ErrorReport>
-    <UseDotNetNativeToolchain>true</UseDotNetNativeToolchain>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|ARM'">
     <DebugSymbols>true</DebugSymbols>
     <OutputPath>bin\ARM\Debug\</OutputPath>
-    <DefineConstants>DEBUG;TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+    <DefineConstants>DEBUG;TRACE;NETFX_CORE;WINDOWS_PHONE_APP</DefineConstants>
     <NoWarn>;2008</NoWarn>
     <DebugType>full</DebugType>
     <PlatformTarget>ARM</PlatformTarget>
@@ -75,7 +61,7 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|ARM'">
     <OutputPath>bin\ARM\Release\</OutputPath>
-    <DefineConstants>TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+    <DefineConstants>TRACE;NETFX_CORE;WINDOWS_PHONE_APP</DefineConstants>
     <Optimize>true</Optimize>
     <NoWarn>;2008</NoWarn>
     <DebugType>pdbonly</DebugType>
@@ -90,20 +76,7 @@
     </Compile>
     <Compile Include="Converters\DoubleStringConverter.cs" />
     <Compile Include="Controls\TouchSlider.cs" />
-    <Compile Include="Data\PresetData.cs" />
-    <Compile Include="Models\AdjustmentSettings.cs" />
-    <Compile Include="Models\BindableBase.cs" />
-    <Compile Include="Models\LutPreset.cs" />
-    <Compile Include="Models\OverlayLayer.cs" />
-    <Compile Include="Models\Photo.cs" />
-    <Compile Include="Services\AutoFocusService.cs" />
-    <Compile Include="Services\CurveMath.cs" />
-    <Compile Include="Services\EditHistory.cs" />
-    <Compile Include="Services\SpectralSaliency.cs" />
-    <Compile Include="Services\ImageProcessingService.cs" />
-    <Compile Include="Services\LibraryCache.cs" />
-    <Compile Include="Services\PhotoSession.cs" />
-    <Compile Include="Services\WorksLibrary.cs" />
+    <Compile Include="Services\ThemeManager.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Views\CurveControl.xaml.cs">
       <DependentUpon>CurveControl.xaml</DependentUpon>
@@ -190,6 +163,7 @@
   <ItemGroup>
     <Content Include="Assets\SplashScreen.png" />
     <Content Include="Assets\Square150x150Logo.png" />
+    <Content Include="Assets\Square71x71Logo.png" />
     <Content Include="Assets\Square310x310Logo.png" />
     <Content Include="Assets\Square44x44Logo.png" />
     <Content Include="Assets\SamplePhoto.jpg" />
@@ -199,41 +173,77 @@
     <Content Include="Properties\Default.rd.xml" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="LumiaLightroom_TemporaryKey.pfx" />
+    <!-- System.Numerics is not auto-added by the VS2015 Phone 8.1 targets. -->
+    <Reference Include="System.Numerics">
+      <HintPath>$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\WindowsPhoneApp\v8.1\System.Numerics.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Graphics.Canvas.Numerics">
+      <HintPath>$(NuGetPackageRoot)win2d.win81\1.21.0\bin\Phone\$(Platform)\Microsoft.Graphics.Canvas.Numerics.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Graphics.Canvas" Condition="'$(VisualStudioVersion)' == '14.0'">
+      <HintPath>$(NuGetPackageRoot)win2d.win81\1.21.0\bin\Phone\$(Platform)\Microsoft.Graphics.Canvas.winmd</HintPath>
+      <Implementation>Microsoft.Graphics.Canvas.dll</Implementation>
+    </Reference>
   </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="Microsoft.NETCore.UniversalWindowsPlatform" Version="6.2.14" />
-    <!-- 1.20.0（而非当前 1.28.3）：目标手机是 W10M 15254（2017 Creators Update，
-         W10M 的最后一次系统更新），新版 Win2D 用到的 DirectX/合成 API 该系统build不一定有，
-         1.20.0 与该年代的 W10M 同期、且无 SDK 版本门槛检查，effect 类全部齐备（已核实）。 -->
-    <PackageReference Include="Win2D.uwp" Version="1.20.0" />
-  </ItemGroup>
-  <!-- 现代 NuGet 的 RID 图不再解析 win10-arm，Win2D 原生 dll 需要显式打包（W10M 部署必需）；
-       1.20.0 的 runtimes 文件夹用的是 win10-arm（不是 1.28.3 的 win-arm）。 -->
-  <ItemGroup Condition="'$(Platform)' == 'ARM'">
-    <Content Include="$(UserProfile)\.nuget\packages\win2d.uwp\1.20.0\runtimes\win10-arm\native\Microsoft.Graphics.Canvas.dll">
-      <Link>Microsoft.Graphics.Canvas.dll</Link>
+  <ItemGroup Condition="'$(Platform)' == 'x86'">
+    <Content Include="Native\VCLibs\x86\msvcp120_app.dll">
+      <Link>msvcp120_app.dll</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="Native\VCLibs\x86\msvcr120_app.dll">
+      <Link>msvcr120_app.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Native\VCLibs\x86\vccorlib120_app.dll">
+      <Link>vccorlib120_app.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Native\VCLibs\x86\vcomp120_app.dll">
+      <Link>vcomp120_app.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup Condition="'$(Platform)' == 'ARM'">
+    <Content Include="Native\VCLibs\ARM\msvcp120_app.dll">
+      <Link>msvcp120_app.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Native\VCLibs\ARM\msvcr120_app.dll">
+      <Link>msvcr120_app.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Native\VCLibs\ARM\vccorlib120_app.dll">
+      <Link>vccorlib120_app.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Native\VCLibs\ARM\vcomp120_app.dll">
+      <Link>vcomp120_app.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Win2D 1.21.0 is the last release that contains Windows 8.1/Phone 8.1 binaries. -->
+    <!-- MSBuild 14 (VS2015) accepts Version as child metadata only. -->
+    <PackageReference Include="Win2D.win81">
+      <Version>1.21.0</Version>
+      <!-- The package's lib/wpa metadata duplicates the architecture-specific winmd injected by its targets. -->
+      <IncludeAssets>build;native;contentfiles;analyzers;buildtransitive</IncludeAssets>
+    </PackageReference>
   </ItemGroup>
   <PropertyGroup Condition=" '$(VisualStudioVersion)' == '' or '$(VisualStudioVersion)' &lt; 14.0 ">
     <VisualStudioVersion>14.0</VisualStudioVersion>
   </PropertyGroup>
-  <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
+  <Import Project="..\LumiaLightroom.Core\LumiaLightroom.Core.projitems" Label="Shared" />
+  <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\8.1\Microsoft.Windows.UI.Xaml.CSharp.targets" />
 
-  <!--
-    Debug 松散布局注册时，根目录 AppxManifest 有时会丢掉 PackageDependency
-    （VCLibs / CoreRuntime），导致 Win2D 的 CanvasControl 激活失败：
-    "Cannot create instance of type 'Microsoft.Graphics.Canvas.UI.Xaml.CanvasControl'"。
-    构建后把 Core\AppxManifest.xml 里的依赖合并进根清单。
-  -->
-  <Target Name="EnsureAppxPackageDependencies" AfterTargets="Build">
-    <PropertyGroup>
-      <_RootManifest>$(OutDir)AppxManifest.xml</_RootManifest>
-      <_CoreManifest>$(OutDir)Core\AppxManifest.xml</_CoreManifest>
-    </PropertyGroup>
-    <Exec Condition="Exists('$(_RootManifest)') And Exists('$(_CoreManifest)')"
-          Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\patch-appx-deps.ps1&quot; -RootManifest &quot;$(_RootManifest)&quot; -CoreManifest &quot;$(_CoreManifest)&quot;"
-          IgnoreExitCode="false" />
+  <!-- Add the native Win2D implementation only after assembly resolution, otherwise MSBuild tries to load it as a managed reference. -->
+  <Target Name="AddWin2DImplementationContent" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Content Include="$(NuGetPackageRoot)win2d.win81\1.21.0\bin\Phone\$(Platform)\Microsoft.Graphics.Canvas.dll">
+        <Link>Microsoft.Graphics.Canvas.dll</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+
+    </ItemGroup>
   </Target>
 </Project>
