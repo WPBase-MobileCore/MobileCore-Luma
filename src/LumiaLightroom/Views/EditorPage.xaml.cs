@@ -40,6 +40,8 @@ namespace LumiaLightroom.Views
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            ThemeManager.ThemeChanged += OnThemeChanged;
+            ApplyThemeLayout();
             PhotoSession.Current.History.Changed += OnHistoryChanged;
             UpdateUndoButton();
             // 缓存页再次进入时强制刷新预览（导入可能发生在本页缓存期间）
@@ -48,7 +50,30 @@ namespace LumiaLightroom.Views
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            ThemeManager.ThemeChanged -= OnThemeChanged;
             PhotoSession.Current.History.Changed -= OnHistoryChanged;
+        }
+
+        private void OnThemeChanged(object sender, EventArgs e)
+        {
+            ApplyThemeLayout();
+        }
+
+        private void ApplyThemeLayout()
+        {
+            bool classic = ThemeManager.Current == AppTheme.Classic;
+            if (EditorCommandBarHost != null)
+            {
+                EditorCommandBarHost.HorizontalAlignment = classic
+                    ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
+                EditorCommandBarHost.Width = classic ? double.NaN : 360;
+                EditorCommandBarHost.Height = classic ? 64 : 52;
+            }
+            if (ToolContentPanel != null)
+            {
+                ToolContentPanel.MaxHeight = classic ? 380 : 420;
+            }
+            ThemeManager.ApplyVisuals(this);
         }
 
         protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -115,7 +140,9 @@ namespace LumiaLightroom.Views
 
         private void OnToolTabClick(object sender, RoutedEventArgs e)
         {
-            if (!(sender is FrameworkElement element) || !int.TryParse(element.Tag?.ToString(), out int tabIndex))
+            FrameworkElement element = sender as FrameworkElement;
+            int tabIndex;
+            if (element == null || !int.TryParse(element.Tag?.ToString(), out tabIndex))
                 return;
 
             if (_activeToolIndex == tabIndex)
@@ -277,7 +304,7 @@ namespace LumiaLightroom.Views
         {
             double commandBarHeight = EditorCommandBar.ActualHeight > 0
                 ? EditorCommandBar.ActualHeight
-                : CommandBarHeightFallback;
+                : (ThemeManager.Current == AppTheme.Classic ? 64 : CommandBarHeightFallback);
             PreviewHost.Margin = new Thickness(0, 0, 0, commandBarHeight + panelHeight);
         }
 
@@ -471,7 +498,8 @@ namespace LumiaLightroom.Views
 
         private void OnCropRatioClick(object sender, RoutedEventArgs e)
         {
-            if (!(sender is MenuFlyoutItem item) || item.Tag == null) return;
+            MenuFlyoutItem item = sender as MenuFlyoutItem;
+            if (item == null || item.Tag == null) return;
             string tag = item.Tag as string ?? item.Tag.ToString();
             ApplyCenteredCrop(tag);
         }

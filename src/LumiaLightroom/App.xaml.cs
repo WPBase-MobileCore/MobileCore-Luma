@@ -1,10 +1,11 @@
 using System;
 using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
-using Windows.UI.Core;
-using Windows.UI.ViewManagement;
+using Windows.Phone.UI.Input;
+using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
 
 namespace LumiaLightroom
@@ -15,24 +16,41 @@ namespace LumiaLightroom
     /// </summary>
     sealed partial class App : Application
     {
+        private Exception _startupException;
+
         public App()
         {
-            InitializeComponent();
             UnhandledException += OnUnhandledException;
             System.Threading.Tasks.TaskScheduler.UnobservedTaskException +=
                 (s, e) => LogCrash("UnobservedTask", e.Exception);
             Suspending += OnSuspending;
+            HardwareButtons.BackPressed += OnBackPressed;
+
+            // App.xaml is parsed before OnLaunched. Keep a broken WP-only XAML
+            // resource from terminating the process before the fallback screen
+            // can be shown and logged.
+            try
+            {
+                InitializeComponent();
+            }
+            catch (Exception ex)
+            {
+                _startupException = ex;
+                LogCrash("InitializeComponent", ex);
+            }
         }
 
         /// <summary>崩溃写入 LocalState\crash.log，可经设备门户文件 API 取回。</summary>
-        public static void LogCrash(string tag, Exception ex)
+        public static async void LogCrash(string tag, Exception ex)
         {
             try
             {
-                string path = System.IO.Path.Combine(
-                    Windows.Storage.ApplicationData.Current.LocalFolder.Path, "crash.log");
-                System.IO.File.AppendAllText(path,
-                    "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] " + tag + ": " +
+                var file = await Windows.Storage.ApplicationData.Current.LocalFolder
+                    .CreateFileAsync("crash.log", Windows.Storage.CreationCollisionOption.OpenIfExists);
+                string old = await Windows.Storage.FileIO.ReadTextAsync(file);
+                await Windows.Storage.FileIO.WriteTextAsync(
+                    file,
+                    old + "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] " + tag + ": " +
                     (ex != null ? ex.ToString() : "(null)") + "\r\n\r\n");
             }
             catch { }
@@ -45,59 +63,83 @@ namespace LumiaLightroom
             System.Diagnostics.Debug.WriteLine("MESSAGE: " + e.Message);
             System.Diagnostics.Debug.WriteLine("EXCEPTION: " + (e.Exception != null ? e.Exception.ToString() : "(null)"));
             System.Diagnostics.Debug.WriteLine(">>>>> END >>>>>");
-            // 不吞掉 Win2D 绘制异常：吞掉后 CanvasDrawingSession 无法正常收尾，
-            // 会连续产生 "last drawing session must be disposed"。保留日志并让系统结束异常实例。
-            e.Handled = false;
+            e.Handled = true;
+            if (Window.Current != null)
+            {
+                Window.Current.Content = CreateStartupFallback(e.Exception);
+                Window.Current.Activate();
+            }
         }
 
         protected override void OnLaunched(LaunchActivatedEventArgs e)
         {
-            ApplicationView.PreferredLaunchViewSize = new Windows.Foundation.Size(420, 880);
-            ApplicationView.PreferredLaunchWindowingMode = ApplicationViewWindowingMode.PreferredLaunchViewSize;
-
-            var view = ApplicationView.GetForCurrentView();
-            view.SetPreferredMinSize(new Windows.Foundation.Size(340, 560));
-
-            if (!(Window.Current.Content is Frame rootFrame))
+            try
             {
-                rootFrame = new Frame();
-                rootFrame.NavigationFailed += OnNavigationFailed;
-                rootFrame.Navigated += OnNavigated;
-                SystemNavigationManager.GetForCurrentView().BackRequested += OnBackRequested;
-                Window.Current.Content = rootFrame;
-            }
+                if (_startupException != null)
+                {
+                    Window.Current.Content = CreateStartupFallback(_startupException);
+                    Window.Current.Activate();
+                    return;
+                }
 
-            if (e.PrelaunchActivated == false)
-            {
+                // WP8.1 设备在 App 构造阶段访问 LocalSettings/视觉树并不稳定，
+                // 延迟到窗口建立后再读取主题，避免激活阶段直接退出。
+                try { Services.ThemeManager.Initialize(); }
+                catch (Exception ex) { LogCrash("ThemeManager.Initialize", ex); }
+
+                Frame rootFrame = Window.Current.Content as Frame;
+                if (rootFrame == null)
+                {
+                    rootFrame = new Frame();
+                    rootFrame.NavigationFailed += OnNavigationFailed;
+                    Window.Current.Content = rootFrame;
+                }
+
                 if (rootFrame.Content == null)
                 {
                     rootFrame.Navigate(typeof(Views.HomePage), e.Arguments);
                 }
                 Window.Current.Activate();
+            }
+            catch (Exception ex)
+            {
+                LogCrash("OnLaunched", ex);
+                Window.Current.Content = CreateStartupFallback(ex);
+                Window.Current.Activate();
+            }
+        }
 
-                // ApplicationFrameHost 会记住上次窗口尺寸；若历史尺寸已塌缩（异常退出所致），强制恢复
-                var bounds = Window.Current.Bounds;
-                if (bounds.Width < 340 || bounds.Height < 400)
+        protected override void OnActivated(IActivatedEventArgs args)
+        {
+            base.OnActivated(args);
+
+            if (args == null) return;
+
+            if (args.Kind == ActivationKind.PickFileContinuation)
+            {
+                var continuation = args as FileOpenPickerContinuationEventArgs;
+                if (continuation != null)
                 {
-                    view.TryResizeView(new Windows.Foundation.Size(420, 880));
+                    Views.LibraryPage.ContinueFileOpen(continuation);
+                }
+            }
+            else if (args.Kind == ActivationKind.PickSaveFileContinuation)
+            {
+                var continuation = args as FileSavePickerContinuationEventArgs;
+                if (continuation != null)
+                {
+                    Views.ExportPage.ContinueFileSave(continuation);
                 }
             }
         }
 
-        private void OnNavigated(object sender, NavigationEventArgs e)
+        private void OnBackPressed(object sender, BackPressedEventArgs e)
         {
-            if (sender is Frame frame)
+            Frame frame = Window.Current.Content as Frame;
+            if (frame != null)
             {
-                SystemNavigationManager.GetForCurrentView().AppViewBackButtonVisibility =
-                    frame.CanGoBack ? AppViewBackButtonVisibility.Visible : AppViewBackButtonVisibility.Collapsed;
-            }
-        }
-
-        private void OnBackRequested(object sender, BackRequestedEventArgs e)
-        {
-            if (Window.Current.Content is Frame frame)
-            {
-                if (frame.Content is Views.EditorPage editor && editor.HandleBackRequested())
+                Views.EditorPage editor = frame.Content as Views.EditorPage;
+                if (editor != null && editor.HandleBackRequested())
                 {
                     e.Handled = true;
                     return;
@@ -113,7 +155,31 @@ namespace LumiaLightroom
 
         private void OnNavigationFailed(object sender, NavigationFailedEventArgs e)
         {
-            throw new Exception("Failed to load Page " + e.SourcePageType.FullName);
+            Exception error = e.Exception ?? new Exception("Failed to load Page " + e.SourcePageType.FullName);
+            LogCrash("NavigationFailed", error);
+            Frame frame = sender as Frame;
+            if (frame != null)
+            {
+                frame.Content = CreateStartupFallback(error);
+            }
+        }
+
+        private static UIElement CreateStartupFallback(Exception error)
+        {
+            var panel = new Grid
+            {
+                Background = new SolidColorBrush(Colors.Black),
+            };
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Lumia Lightroom\n启动失败，错误已记录到 crash.log。\n" +
+                       (error != null ? error.Message : "未知错误"),
+                Foreground = new SolidColorBrush(Colors.White),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(24),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            return panel;
         }
 
         private void OnSuspending(object sender, SuspendingEventArgs e)

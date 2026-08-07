@@ -1,0 +1,41 @@
+<UserControl
+    x:Class="LumiaLightroom.Views.CurveControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:canvas="using:Microsoft.Graphics.Canvas.UI.Xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    d:DesignHeight="230" d:DesignWidth="380">
+
+    <StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+            <Button x:Name="ChRgb" Content="RGB" Click="OnChannelClick" Tag="0"
+                    Background="Transparent" Foreground="White" BorderThickness="2" BorderBrush="White"
+                    MinWidth="0" Padding="10,4,10,4" Margin="0,0,6,0" FontSize="12"/>
+            <Button x:Name="ChR" Content="红" Click="OnChannelClick" Tag="1"
+                    Background="Transparent" Foreground="#E51400" BorderThickness="2" BorderBrush="Transparent"
+                    MinWidth="0" Padding="10,4,10,4" Margin="0,0,6,0" FontSize="12"/>
+            <Button x:Name="ChG" Content="绿" Click="OnChannelClick" Tag="2"
+                    Background="Transparent" Foreground="#60A917" BorderThickness="2" BorderBrush="Transparent"
+                    MinWidth="0" Padding="10,4,10,4" Margin="0,0,6,0" FontSize="12"/>
+            <Button x:Name="ChB" Content="蓝" Click="OnChannelClick" Tag="3"
+                    Background="Transparent" Foreground="#1BA1E2" BorderThickness="2" BorderBrush="Transparent"
+                    MinWidth="0" Padding="10,4,10,4" Margin="0,0,6,0" FontSize="12"/>
+            <Button Content="重置" Click="OnResetClick"
+                    Background="Transparent" Foreground="{StaticResource TextSecondaryBrush}"
+                    BorderThickness="2" BorderBrush="{StaticResource TextSecondaryBrush}"
+                    MinWidth="0" Padding="10,4,10,4" FontSize="12"/>
+        </StackPanel>
+        <Border Background="#111111" BorderBrush="{StaticResource DividerBrush}" BorderThickness="1" Height="170">
+            <canvas:CanvasControl x:Name="CurveCanvas"
+                                  UseSharedDevice="True"
+                                  Draw="OnDraw"
+                                  PointerPressed="OnPointerPressed"
+                                  PointerMoved="OnPointerMoved"
+                                  PointerReleased="OnPointerReleased"
+                                  PointerCanceled="OnPointerReleased"
+                                  PointerCaptureLost="OnPointerReleased"/>
+        </Border>
+    </StackPanel>
+</UserControl>

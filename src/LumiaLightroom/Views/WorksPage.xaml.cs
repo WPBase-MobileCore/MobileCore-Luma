@@ -5,6 +5,7 @@ using LumiaLightroom.Services;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Navigation;
+using Windows.UI.Popups;
 
 namespace LumiaLightroom.Views
 {
@@ -19,6 +20,8 @@ namespace LumiaLightroom.Views
         public WorksPage()
         {
             InitializeComponent();
+            ThemeManager.ApplyVisuals(this);
+            DataContext = this;
             NavigationCacheMode = NavigationCacheMode.Required;
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
@@ -129,7 +132,8 @@ namespace LumiaLightroom.Views
         private async void OnWorkClick(object sender, ItemClickEventArgs e)
         {
             if (_listScrolling) return;
-            if (!(e.ClickedItem is Photo photo) || photo.File == null) return;
+            Photo photo = e.ClickedItem as Photo;
+            if (photo == null || photo.File == null) return;
             try
             {
                 PhotoSession.Current.SetFile(photo.File);
@@ -150,13 +154,11 @@ namespace LumiaLightroom.Views
             catch (Exception ex)
             {
                 App.LogCrash("WorksPage.Open", ex);
-                var dlg = new ContentDialog
+                try
                 {
-                    Title = "无法打开作品",
-                    Content = ex.Message,
-                    SecondaryButtonText = "确定",
-                };
-                try { await dlg.ShowAsync(); } catch { }
+                    await new MessageDialog(ex.Message, "无法打开作品").ShowAsync();
+                }
+                catch { }
             }
         }
     }

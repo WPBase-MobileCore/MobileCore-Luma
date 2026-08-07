@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using LumiaLightroom.Models;
 using LumiaLightroom.Services;
+using Windows.ApplicationModel.Activation;
 using Windows.Storage;
 using Windows.Storage.Pickers;
 using Windows.UI;
@@ -12,6 +13,7 @@ using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
+using Windows.UI.Popups;
 
 namespace LumiaLightroom.Views
 {
@@ -21,6 +23,7 @@ namespace LumiaLightroom.Views
     /// </summary>
     public sealed partial class LibraryPage : Page
     {
+        public static LibraryPage Current { get; private set; }
         public ObservableCollection<Photo> Photos { get; } = new ObservableCollection<Photo>();
 
         private readonly List<Photo> _allPhotos = new List<Photo>();
@@ -30,11 +33,13 @@ namespace LumiaLightroom.Views
         private bool _newestFirst = true;
         private bool _loading;
         private int _loadGeneration;
-        private bool _initialBindDone;
 
         public LibraryPage()
         {
             InitializeComponent();
+            ThemeManager.ApplyVisuals(this);
+            Current = this;
+            DataContext = this;
             NavigationCacheMode = NavigationCacheMode.Required;
             UpdateViewModeButtons();
             UpdateSourceButtons();
@@ -95,7 +100,6 @@ namespace LumiaLightroom.Views
                     ? "相机胶卷里还没有照片。\n可点「全部图片」或「导入照片」。"
                     : "没有可显示的照片。";
             }
-            _initialBindDone = true;
         }
 
         private async Task ReloadAsync(bool forceRefresh)
@@ -185,7 +189,8 @@ namespace LumiaLightroom.Views
 
         private async void OnSourceClick(object sender, RoutedEventArgs e)
         {
-            if (!(sender is FrameworkElement element) || element.Tag == null) return;
+            FrameworkElement element = sender as FrameworkElement;
+            if (element == null || element.Tag == null) return;
             bool camera = string.Equals(element.Tag as string, "camera", StringComparison.OrdinalIgnoreCase);
             if (camera == _cameraOnly && _allPhotos.Count > 0) return;
             _cameraOnly = camera;
@@ -240,7 +245,8 @@ namespace LumiaLightroom.Views
 
         private void OnViewModeClick(object sender, RoutedEventArgs e)
         {
-            if (sender is FrameworkElement element && element.Tag != null)
+            FrameworkElement element = sender as FrameworkElement;
+            if (element != null && element.Tag != null)
             {
                 _viewMode = int.Parse((string)element.Tag);
                 ApplyViewMode();
@@ -295,14 +301,49 @@ namespace LumiaLightroom.Views
                     picker.FileTypeFilter.Add(ext);
                 }
 
-                StorageFile file = await picker.PickSingleFileAsync();
-                if (file == null) return;
-
-                await OpenPhotoAsync(file);
+                #if WINDOWS_PHONE_APP
+                picker.PickSingleFileAndContinue();
+                await Task.Yield();
+                return;
+                #else
+                ImportSelectedFileAsync(picker);
+                #endif
             }
             catch (Exception ex)
             {
                 App.LogCrash("ImportClick", ex);
+                await ShowErrorAsync("导入失败", FormatException(ex));
+            }
+        }
+
+        #if !WINDOWS_PHONE_APP
+        private async void ImportSelectedFileAsync(FileOpenPicker picker)
+        {
+            try
+            {
+                StorageFile file = await picker.PickSingleFileAsync();
+                if (file != null) await OpenPhotoAsync(file);
+            }
+            catch (Exception ex)
+            {
+                App.LogCrash("ImportClick", ex);
+                await ShowErrorAsync("导入失败", FormatException(ex));
+            }
+        }
+        #endif
+
+        public static async void ContinueFileOpen(FileOpenPickerContinuationEventArgs args)
+        {
+            LibraryPage page = Current;
+            if (page == null || args == null || args.Files == null || args.Files.Count == 0) return;
+
+            try
+            {
+                await page.OpenPhotoAsync(args.Files[0]);
+            }
+            catch (Exception ex)
+            {
+                App.LogCrash("ImportContinuation", ex);
                 await ShowErrorAsync("导入失败", FormatException(ex));
             }
         }
@@ -361,7 +402,8 @@ namespace LumiaLightroom.Views
             if (_listScrolling) return;
             try
             {
-                if (!(e.ClickedItem is Photo photo)) return;
+                Photo photo = e.ClickedItem as Photo;
+                if (photo == null) return;
                 if (photo.File == null)
                 {
                     await ShowErrorAsync("无法打开", "这张照片没有关联的文件。");
@@ -422,13 +464,11 @@ namespace LumiaLightroom.Views
 
         private static async Task ShowErrorAsync(string title, string content)
         {
-            var dlg = new ContentDialog
+            try
             {
-                Title = title,
-                Content = content,
-                SecondaryButtonText = "确定",
-            };
-            try { await dlg.ShowAsync(); } catch { }
+                await new MessageDialog(content, title).ShowAsync();
+            }
+            catch { }
         }
     }
 }

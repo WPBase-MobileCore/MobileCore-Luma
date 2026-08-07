@@ -21,7 +21,7 @@
                         </LinearGradientBrush>
                     </Rectangle.Fill>
                 </Rectangle>
-                <StackPanel VerticalAlignment="Bottom" Padding="10,8">
+                <StackPanel VerticalAlignment="Bottom" Margin="10,8">
                     <Border HorizontalAlignment="Left" Background="#99000000" Padding="6,2,6,2" Margin="0,0,0,4">
                         <TextBlock Text="{Binding FileType}" FontSize="11" Foreground="#E6E6E6" CharacterSpacing="40"/>
                     </Border>
@@ -74,7 +74,7 @@
 
         <CommandBar Grid.Row="2" HorizontalContentAlignment="Stretch"
                     Background="{StaticResource SurfaceAltBrush}"
-                    DefaultLabelPosition="Bottom">
+                   >
             <AppBarToggleButton x:Name="SourceCameraButton" Label="相机胶卷"
                                 Tag="camera" Click="OnSourceClick">
                 <AppBarToggleButton.Icon>
@@ -119,7 +119,7 @@
         <!-- 磁贴 / 缩略图 -->
         <GridView x:Name="PhotoGrid" Grid.Row="0"
                   Margin="16,12,8,0"
-                  ItemsSource="{x:Bind Photos}"
+                  ItemsSource="{Binding Photos}"
                   ItemTemplate="{StaticResource TileTemplate}"
                   SelectionMode="None"
                   IsItemClickEnabled="True"
@@ -143,7 +143,7 @@
         <ListView x:Name="PhotoList" Grid.Row="0"
                   Margin="16,12,8,0"
                   Visibility="Collapsed"
-                  ItemsSource="{x:Bind Photos}"
+                  ItemsSource="{Binding Photos}"
                   ItemTemplate="{StaticResource ListTemplate}"
                   SelectionMode="None"
                   IsItemClickEnabled="True"

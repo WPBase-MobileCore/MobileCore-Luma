@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Windows Phone 8.1 Runtime AppX manifest. -->
 <Package
-  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
-  xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
-  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
-  IgnorableNamespaces="uap mp">
+  xmlns="http://schemas.microsoft.com/appx/2010/manifest"
+  xmlns:m2="http://schemas.microsoft.com/appx/2013/manifest"
+  xmlns:m3="http://schemas.microsoft.com/appx/2014/manifest"
+  xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest">
 
-  <Identity Name="LumiaLightroom" Publisher="CN=LumiaLightroom" Version="0.3.17.0" />
+  <Identity Name="LumiaLightroom.WP81" Publisher="CN=LumiaLightroom" Version="0.3.18.6" />
   <mp:PhoneIdentity PhoneProductId="b7e2a1f3-4c5d-6e7f-8a9b-0c1d2e3f4a5b" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
 
   <Properties>
@@ -14,29 +15,33 @@
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 
-  <Resources>
-    <Resource Language="zh-CN" />
-  </Resources>
+  <Prerequisites>
+    <OSMinVersion>6.3.1</OSMinVersion>
+    <OSMaxVersionTested>6.3.1</OSMaxVersionTested>
+  </Prerequisites>
 
-  <Dependencies>
-    <TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.15063.0" MaxVersionTested="10.0.19041.0" />
-  </Dependencies>
+  <Resources>
+    <Resource Language="x-generate" />
+  </Resources>
 
   <Applications>
     <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="LumiaLightroom.App">
-      <uap:VisualElements
+      <m3:VisualElements
         DisplayName="Lumia Lightroom"
         Description="Lightroom 风格的修图工具，支持调色、风格预设、虚化与贴纸"
+        ForegroundText="light"
         BackgroundColor="#1E1E1E"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">
-        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square310x310Logo="Assets\Square310x310Logo.png" />
-        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#1E1E1E" />
-      </uap:VisualElements>
+        <m3:DefaultTile
+          Square71x71Logo="Assets\Square71x71Logo.png"
+          Wide310x150Logo="Assets\Wide310x150Logo.png" />
+        <m3:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#1E1E1E" />
+      </m3:VisualElements>
     </Application>
   </Applications>
 
   <Capabilities>
-    <uap:Capability Name="picturesLibrary" />
+    <Capability Name="picturesLibrary" />
   </Capabilities>
 </Package>

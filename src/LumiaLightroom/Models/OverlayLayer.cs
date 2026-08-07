@@ -10,24 +10,24 @@ namespace LumiaLightroom.Models
     public sealed class OverlayLayer : BindableBase
     {
         private string _text = "";
-        public string Text { get => _text; set => SetProperty(ref _text, value); }
+        public string Text { get { return _text; } set { SetProperty(ref _text, value); } }
 
         /// <summary>true 表示 emoji 贴纸（彩色字体渲染，忽略颜色设置）。</summary>
         public bool IsSticker { get; set; }
 
         /// <summary>中心点 X（0~1）。</summary>
         private double _x = 0.5;
-        public double X { get => _x; set => SetProperty(ref _x, value); }
+        public double X { get { return _x; } set { SetProperty(ref _x, value); } }
 
         /// <summary>中心点 Y（0~1）。</summary>
         private double _y = 0.5;
-        public double Y { get => _y; set => SetProperty(ref _y, value); }
+        public double Y { get { return _y; } set { SetProperty(ref _y, value); } }
 
         /// <summary>字号占画面高度的比例（0.02~0.5）。</summary>
         private double _size = 0.10;
-        public double Size { get => _size; set => SetProperty(ref _size, value); }
+        public double Size { get { return _size; } set { SetProperty(ref _size, value); } }
 
         private Color _color = Colors.White;
-        public Color Color { get => _color; set => SetProperty(ref _color, value); }
+        public Color Color { get { return _color; } set { SetProperty(ref _color, value); } }
     }
 }

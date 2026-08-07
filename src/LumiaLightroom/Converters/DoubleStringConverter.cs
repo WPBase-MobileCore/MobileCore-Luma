@@ -12,19 +12,21 @@ namespace LumiaLightroom.Converters
     {
         public object Convert(object value, Type targetType, object parameter, string language)
         {
-            if (value is double d)
+            if (value is double)
             {
+                double d = (double)value;
                 if (Math.Abs(d - Math.Round(d)) < 0.0001)
                 {
                     return ((int)Math.Round(d)).ToString();
                 }
                 return d.ToString("0.#");
             }
-            if (value is float f)
+            if (value is float)
             {
+                float f = (float)value;
                 return Convert((double)f, targetType, parameter, language);
             }
-            if (value is int i) return i.ToString();
+            if (value is int) return ((int)value).ToString();
             return "0";
         }
 

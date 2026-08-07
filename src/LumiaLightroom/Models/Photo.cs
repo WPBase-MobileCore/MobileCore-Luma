@@ -16,12 +16,12 @@ namespace LumiaLightroom.Models
         public string FileType { get; set; }
 
         private string _resolution = "—";
-        public string Resolution { get => _resolution; set => SetProperty(ref _resolution, value); }
+        public string Resolution { get { return _resolution; } set { SetProperty(ref _resolution, value); } }
 
         private DateTimeOffset _dateTaken;
         public DateTimeOffset DateTaken
         {
-            get => _dateTaken;
+            get { return _dateTaken; }
             set
             {
                 if (SetProperty(ref _dateTaken, value))
@@ -32,7 +32,7 @@ namespace LumiaLightroom.Models
         }
 
         private ImageSource _thumbnail;
-        public ImageSource Thumbnail { get => _thumbnail; set => SetProperty(ref _thumbnail, value); }
+        public ImageSource Thumbnail { get { return _thumbnail; } set { SetProperty(ref _thumbnail, value); } }
 
         public bool IsOpened { get; set; }
 
