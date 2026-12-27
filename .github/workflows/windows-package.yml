@@ -1,0 +1,173 @@
+name: Windows package builder
+
+on:
+  workflow_call:
+    inputs:
+      runtime:
+        description: Runtime to build.
+        required: true
+        type: string
+      checkout-ref:
+        description: Optional explicit Git ref; used by the protected tag release workflow.
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: windows-package-${{ inputs.runtime }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  contracts:
+    name: Validate CI contracts and workflow syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+          ref: ${{ inputs.checkout-ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned validation parsers
+        run: python -m pip install 'PyYAML==6.0.3' 'tree-sitter==0.27.0' 'tree-sitter-c-sharp==0.25.1'
+      - name: Validate matrices, tags and signing boundary
+        run: python scripts/ci/validate_workflows.py
+      - name: Run portable repository and preset contracts
+        run: |
+          python tests/validate_repository.py
+          python tests/validate_csharp_syntax.py
+          python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Install checksum-verified actionlint
+        env:
+          ACTIONLINT_VERSION: 1.7.7
+        run: |
+          set -euo pipefail
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          base="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}"
+          curl --fail --location --silent --show-error --retry 3 "$base/$archive" --output "$archive"
+          curl --fail --location --silent --show-error --retry 3 "$base/actionlint_${ACTIONLINT_VERSION}_checksums.txt" --output checksums.txt
+          grep "  ${archive}$" checksums.txt | sha256sum --check --strict
+          tar -xzf "$archive" actionlint
+          ./actionlint -color .github/workflows/windows-ci.yml .github/workflows/windows-wp81-ci.yml .github/workflows/windows-package.yml .github/workflows/windows-release.yml
+
+  prepare:
+    name: Prepare independent matrix
+    needs: contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+          ref: ${{ inputs.checkout-ref }}
+      - id: matrix
+        shell: python
+        run: |
+          import json, os
+          runtime = os.environ['RUNTIME_FILTER']
+          configurations = {
+              'WP81': 'src/LumiaLightroom/LumiaLightroom.csproj',
+              'UWP': 'src/LumiaLightroom.Win10M/LumiaLightroom.Win10M.csproj',
+          }
+          if runtime not in configurations:
+              raise SystemExit(f'Invalid runtime: {runtime}')
+          matrix = []
+          for arch in ('ARM', 'x86'):
+              matrix.append({
+                  'target': runtime,
+                  'arch': arch,
+                  'project': configurations[runtime],
+                  'runner': 'windows-2022',
+              })
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('matrix=' + json.dumps({'include': matrix}, separators=(',', ':')) + '\n')
+        env:
+          RUNTIME_FILTER: ${{ inputs.runtime }}
+
+  build:
+    name: ${{ matrix.target }} ${{ matrix.arch }} Release unsigned
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    env:
+      RUNTIME: ${{ matrix.target }}
+      ARCHITECTURE: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+          ref: ${{ inputs.checkout-ref }}
+
+      - name: Set up NuGet CLI
+        uses: NuGet/setup-nuget@v2
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ matrix.target }}-${{ matrix.arch }}-${{ hashFiles('**/*.csproj', '**/*.sln') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-${{ matrix.target }}-${{ matrix.arch }}-
+
+      - name: Parse CI PowerShell scripts
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($path in Get-ChildItem ./scripts/ci/*.ps1) {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($path.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors) {
+              $failed = $true
+              $errors | ForEach-Object { Write-Error "$($path.Name):$($_.Extent.StartLineNumber): $($_.Message)" }
+            }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Detect toolchain, restore, build and verify unsigned APPX
+        id: build
+        shell: pwsh
+        run: |
+          ./scripts/ci/Build-WindowsPackage.ps1 `
+            -Runtime '${{ matrix.target }}' `
+            -Architecture '${{ matrix.arch }}' `
+            -Configuration Release `
+            -OutputDirectory '${{ runner.temp }}/luma-${{ matrix.target }}-${{ matrix.arch }}'
+
+      - name: Write build report even on failure
+        if: ${{ always() }}
+        shell: pwsh
+        env:
+          BUILD_OUTCOME: ${{ steps.build.outcome == 'success' && 'success' || 'failure' }}
+        run: |
+          ./scripts/ci/Write-BuildReport.ps1 `
+            -Runtime '${{ matrix.target }}' `
+            -Architecture '${{ matrix.arch }}' `
+            -OutputDirectory '${{ runner.temp }}/luma-${{ matrix.target }}-${{ matrix.arch }}' `
+            -Outcome $env:BUILD_OUTCOME
+
+      - name: Upload unsigned APPX, checksums and build report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Luma-${{ matrix.target }}-${{ matrix.arch }}-Release-unsigned
+          path: ${{ runner.temp }}/luma-${{ matrix.target }}-${{ matrix.arch }}/
+          if-no-files-found: error
+          retention-days: 14

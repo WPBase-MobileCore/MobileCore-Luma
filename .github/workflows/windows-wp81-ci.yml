@@ -1,0 +1,21 @@
+name: WP81 package CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wp81-ci-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  wp81:
+    name: Build WP8.1 ARM and x86
+    uses: ./.github/workflows/windows-package.yml
+    with:
+      runtime: WP81
