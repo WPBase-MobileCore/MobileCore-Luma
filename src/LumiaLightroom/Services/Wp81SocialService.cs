@@ -76,7 +76,7 @@ namespace LumiaLightroom.Services
                     throw new ArgumentException("预设分享需要经过 PresetCodec 验证的 JSON、作者和参数摘要，且不能携带照片。");
                 try
                 {
-                    JObject.Parse(content.DetailsJson, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
+                    Wp81Json.ParseObject(content.DetailsJson);
                 }
                 catch (JsonReaderException)
                 {
@@ -485,15 +485,8 @@ namespace LumiaLightroom.Services
 
         private static JObject ParseRawObject(string raw)
         {
-            using (var textReader = new StringReader(raw))
-            using (var jsonReader = new JsonTextReader(textReader)
-            {
-                DateParseHandling = DateParseHandling.None,
-                DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
-            })
-            {
-                return JObject.Load(jsonReader);
-            }
+            // Wp81Json.ParseObject enforces DateParseHandling = DateParseHandling.None.
+            return Wp81Json.ParseObject(raw);
         }
 
         private sealed class PreparedShare

@@ -159,10 +159,7 @@ namespace MegaApp.Sdk.Uwp
                 string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(publisher) || !ValidVersion(installed == null ? null : installed.ToString(), out os) ||
                 string.IsNullOrWhiteSpace(arch) || (channel != UpdateChannel.Stable && channel != UpdateChannel.Beta))
                 throw new IOException("Incomplete update response.");
-            var items = JObject.Parse(json, new JsonLoadSettings
-            {
-                DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
-            })["items"] as JArray;
+            var items = Wp81Json.ParseObject(json)["items"] as JArray;
             if (items == null || items.Count > 100) throw new IOException("Unexpected response to a single-app query.");
             var best = installed;
             UpdateResult selected = null;

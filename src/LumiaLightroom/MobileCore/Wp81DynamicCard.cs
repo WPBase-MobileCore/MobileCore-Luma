@@ -438,16 +438,9 @@ namespace MegaApp.Sdk.Uwp
             JObject obj;
             try
             {
-                using (var reader = new JsonTextReader(new StringReader(jsonBody))
-                {
-                    DateParseHandling = DateParseHandling.None,
-                    DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
-                })
-                {
-                    obj = JObject.Load(reader);
-                }
+                obj = Wp81Json.ParseObject(jsonBody);
             }
-            catch (JsonException)
+            catch (JsonReaderException)
             {
                 error = "Malformed card JSON.";
                 return false;
