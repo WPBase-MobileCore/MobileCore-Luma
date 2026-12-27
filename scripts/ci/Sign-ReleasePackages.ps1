@@ -23,7 +23,14 @@ if ($packages.Count -eq 0) { throw 'No APPX files were downloaded from the unsig
 
 $mainByArchitecture = @{}
 foreach ($architecture in @('ARM', 'x86')) {
-  $matches = @($packages | Where-Object { $_.BaseName.StartsWith($Contract.Identity + '_', [StringComparison]::OrdinalIgnoreCase) })
+  $matches = @($packages | Where-Object {
+    try {
+      $manifest = Get-AppxManifestXml -Path $_.FullName
+      $identities = @($manifest.GetElementsByTagName('Identity'))
+      return $identities.Count -eq 1 -and
+        ([string]$identities[0].GetAttribute('Name')) -ieq $Contract.Identity
+    } catch { return $false }
+  })
   $matches = @($matches | Where-Object {
     $manifest = Get-AppxManifestXml -Path $_.FullName
     ([string]$manifest.GetElementsByTagName('Identity')[0].GetAttribute('ProcessorArchitecture')) -eq $architecture
