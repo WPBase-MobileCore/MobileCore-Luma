@@ -47,6 +47,8 @@
 - 仓库 runner API 返回 `total_count: 0`，组织 runner API 需要 `admin:org`，因此在 runner 配置前无法完成真实 Windows 构建。
 - 分支推送后的实际 Actions run URL 和结果记录在 `HANDOFF.md`；不得把 queued/failed/skipped 写成 build passed。
 
+本分支提交 `f6241fa` 的 push run 为 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52057543390 ：contracts job PASS；runner 标签 job FAIL；matrix prepare 和四个 Windows build job SKIPPED。PR 同步 run 为 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52057574679 。
+
 ## 重新验证命令
 
 ```bash

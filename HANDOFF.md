@@ -3,7 +3,7 @@
 ## 分支与 PR
 
 - Luma 分支：`restore-mobilecore-luma`
-- Luma PR：待创建
+- Luma PR：https://github.com/WPBase-MobileCore/MobileCore-Luma/pull/2
 - SDK 修复分支：`fix-dynamic-card-contract`，提交 `eb189a7`
 - SDK PR：https://github.com/WPBase-MobileCore/MobileCore-SDK/pull/8
 - Luma submodule 固定到 SDK 提交 `eb189a7`；合并 SDK PR 后应更新 submodule 到合并后的 main 提交并重新跑契约检查。
@@ -48,6 +48,14 @@
 - `actionlint 1.7.7`：PASS。
 - `git diff --check`：PASS。
 - SDK schema/`$ref` 静态检查与新增测试源码审查：PASS；未运行 .NET 测试。
+
+## GitHub Actions 实际结果
+
+- Push run：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52057543390 （提交 `f6241fa`）。
+- `Validate CI contracts and workflow syntax`：PASS（含仓库检查、84 文件 C# 语法/C#6 构造检查、18 项契约测试、actionlint）。
+- `Require self-hosted runner labels`：FAIL，原因是仓库 runner 标签 API 不可查询/没有可用标签；工作流按设计禁止 hosted fallback。
+- `Prepare independent matrix` 与四架构 `Release unsigned`：SKIPPED，未产生 APPX，不能记录为构建通过。
+- PR 同步 run：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52057574679 。
 
 ## 阻塞与未验证
 
