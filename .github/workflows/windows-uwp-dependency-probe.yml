@@ -1,0 +1,39 @@
+name: UWP dependency path probe
+
+on:
+  push:
+    branches: [restore-mobilecore-luma]
+    paths: ['.github/workflows/windows-uwp-dependency-probe.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Locate native framework APPX files
+        shell: pwsh
+        run: |
+          $roots = @(
+            'C:\Program Files (x86)\Microsoft SDKs\Windows Kits\10\ExtensionSDKs',
+            'C:\Program Files\Microsoft SDKs\Windows Kits\10\ExtensionSDKs',
+            'C:\Program Files (x86)\Windows Kits\10',
+            'C:\Program Files\Windows Kits\10',
+            'C:\Program Files\Microsoft Visual Studio\2022',
+            (Join-Path $env:USERPROFILE '.nuget\packages')
+          ) | Where-Object { Test-Path -LiteralPath $_ }
+          $found = foreach ($root in $roots) {
+            Get-ChildItem -LiteralPath $root -Recurse -File -Filter 'Microsoft.NET.Native.*.appx' -ErrorAction SilentlyContinue |
+              Select-Object FullName, Length, LastWriteTime
+          }
+          $found | ConvertTo-Json -Depth 4 | Tee-Object -FilePath "$env:RUNNER_TEMP\native-appx.json"
+      - name: Upload probe results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: uwp-native-appx-paths
+          path: ${{ runner.temp }}/native-appx.json
+          if-no-files-found: error
