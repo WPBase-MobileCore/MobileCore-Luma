@@ -75,7 +75,8 @@
 - 第十次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52096782282 进入 C# 编译，因 `PresetPage` 条件编译括号不平衡而停止；已修复，并改用 Newtonsoft.Json 12.0.3 的 WP81 portable 程序集。
 - 第十一次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52100640053 进入 C# 编译，暴露 Newtonsoft portable 路径写错及 `IJsonValue`、未赋值局部变量、`MessageDialog.Closed` 差异；已修复。
 - 第十二次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52103706241 进入 C# 编译，仅剩 portable Newtonsoft 不公开 `DuplicatePropertyNameHandling` / `JsonException`；已用读取时重复键检查替代。
-- 第十三次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52106968293 正在运行；未完成前不宣称 WP8.1 APPX 已生成。
+- 第十三次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52106968293 已完成 WP81 ARM C#/XAML 编译并生成 `LumiaLightroom_0.3.18.6_ARM.appx`；包校验阶段因主 APPX 文件名使用显示名而非 Identity 而停止。已改为读取 AppxManifest Identity 识别主包。
+- 第十四次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52109963836 正在运行；未完成前不宣称 WP8.1 包校验通过。
 
 ## Release 尝试结果
 
