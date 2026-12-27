@@ -38,7 +38,7 @@ namespace LumiaLightroom.Views
         /// </summary>
         public static ILumaSocialService ShareService { get; set; }
 
-#if !WINDOWS_UWP
+#if WINDOWS_PHONE_APP
         private static Action<StorageFile> _pendingImport;
         private static Action<StorageFile, string> _pendingExport;
         private static string _pendingExportJson;
@@ -437,9 +437,6 @@ namespace LumiaLightroom.Views
             _pendingExportJson = json;
             picker.PickSaveFileAndContinue();
         }
-#else
-        public static void ContinueFileOpen(FileOpenPickerContinuationEventArgs args) { }
-        public static void ContinueFileSave(FileSavePickerContinuationEventArgs args) { }
 #endif
 
         private async void OnShareClick(object sender, RoutedEventArgs e)

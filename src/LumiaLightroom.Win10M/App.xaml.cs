@@ -118,12 +118,6 @@ namespace LumiaLightroom
                 await HandleProtocolActivationAsync(protocol.Uri);
                 return;
             }
-            // UWP preset import/export normally awaits its picker. Keep the same
-            // root-callable continuation surface for host/activation integrations.
-            var open = args as FileOpenPickerContinuationEventArgs;
-            if (open != null) Views.PresetPage.ContinueFileOpen(open);
-            var save = args as FileSavePickerContinuationEventArgs;
-            if (save != null) Views.PresetPage.ContinueFileSave(save);
         }
 
         private async System.Threading.Tasks.Task HandleProtocolActivationAsync(Uri uri)
