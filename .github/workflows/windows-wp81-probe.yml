@@ -45,6 +45,7 @@ jobs:
           key: wp81-vs2015-iso-bedddfc4-55f4-4748-90a8-ffe38a40e89f-v1
 
       - name: Download official VS2015 Update 3 ISO on cache miss
+        id: download_iso
         if: ${{ inputs.install_vs2015 }}
         shell: pwsh
         run: |
@@ -59,9 +60,10 @@ jobs:
           $hash = (Get-FileHash -LiteralPath $iso -Algorithm SHA256).Hash
           Write-Host "ISO SHA256: $hash"
           $hash | Set-Content -LiteralPath "$iso.sha256" -Encoding ascii
+          'cache_ready=true' | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Save official VS2015 Update 3 ISO
-        if: ${{ always() && hashFiles(format('{0}/vs2015.3.com_enu.iso', runner.temp)) != '' }}
+        if: ${{ always() && steps.download_iso.outputs.cache_ready == 'true' }}
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/vs2015.3.com_enu.iso

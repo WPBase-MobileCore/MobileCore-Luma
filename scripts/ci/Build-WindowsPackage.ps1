@@ -78,9 +78,15 @@ if ($Runtime -eq 'WP81') {
   if (-not (Test-Path -LiteralPath $phoneTargets -PathType Leaf)) {
     throw "Windows Phone 8.1 targets not found: $phoneTargets"
   }
-  & $nuget restore $Contract.Project -NonInteractive -MSBuildPath $restoreMsbuild `
-    -Verbosity detailed
-  Assert-NativeExitCode 'NuGet restore (WP81)'
+  $restoreCandidates = @($restoreMsbuild, $buildMsbuild) | Sort-Object -Unique
+  $restoreSucceeded = $false
+  foreach ($candidate in $restoreCandidates) {
+    Write-Host "Restoring WP81 project with $candidate"
+    & $nuget restore $Contract.Project -NonInteractive -MSBuildPath $candidate -Verbosity detailed
+    if ($LASTEXITCODE -eq 0) { $restoreSucceeded = $true; break }
+    Write-Warning "NuGet restore failed with $candidate; trying the next MSBuild toolchain."
+  }
+  if (-not $restoreSucceeded) { throw 'NuGet restore (WP81) failed with every available MSBuild toolchain.' }
 } else {
   $uapRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Platforms\UAP'
   $sdkPath = Join-Path $uapRoot $Contract.TargetVersion
