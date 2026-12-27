@@ -123,16 +123,27 @@ if ($Runtime -eq 'WP81') {
 & $buildMsbuild @buildArguments
 Assert-NativeExitCode "Build $Runtime $Architecture"
 
-if ($Runtime -eq 'UWP' -and @(Get-ChildItem -LiteralPath $packageDirectory -Recurse -File -Filter '*.appx').Count -eq 0) {
+if ($Runtime -eq 'UWP' -and @(Get-ChildItem -LiteralPath $packageDirectory -Recurse -File | Where-Object { $_.Extension -ieq '.appx' }).Count -eq 0) {
   # CI package mode writes .appxupload to AppxPackageDir; the installable APPX
   # and dependency APPX files remain under the project's AppPackages directory.
-  $appPackages = Join-Path (Split-Path -Parent $Contract.Project) 'AppPackages'
-  if (Test-Path -LiteralPath $appPackages -PathType Container) {
-    Get-ChildItem -LiteralPath $appPackages -Recurse -File -Filter '*.appx' |
-      Copy-Item -Destination $packageDirectory -Force
+  $candidateRoots = @(
+    (Join-Path $Contract.ProjectDirectory 'AppPackages'),
+    (Join-Path $Contract.ProjectDirectory "bin\$Architecture\$Configuration\Upload")
+  )
+  foreach ($root in $candidateRoots) {
+    if (-not (Test-Path -LiteralPath $root -PathType Container)) { continue }
+    Get-ChildItem -LiteralPath $root -Recurse -File |
+      Where-Object { $_.Extension -ieq '.appx' } |
+      ForEach-Object {
+        $destination = Join-Path $packageDirectory $_.Name
+        if (-not (Test-Path -LiteralPath $destination)) {
+          Copy-Item -LiteralPath $_.FullName -Destination $destination -Force
+        }
+      }
   }
 }
-$packages = @(Get-ChildItem -LiteralPath $packageDirectory -Recurse -File -Filter '*.appx' | Sort-Object Name)
+$packages = @(Get-ChildItem -LiteralPath $packageDirectory -Recurse -File |
+  Where-Object { $_.Extension -ieq '.appx' } | Sort-Object Name)
 if ($packages.Count -eq 0) { throw 'Build completed without producing any APPX packages' }
 $main = @($packages | Where-Object { $_.BaseName.StartsWith($Contract.Identity + '_', [StringComparison]::OrdinalIgnoreCase) })
 if ($main.Count -ne 1) { throw "Expected one main APPX for $($Contract.Identity) $Architecture, found $($main.Count)" }
