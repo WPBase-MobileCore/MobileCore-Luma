@@ -66,7 +66,8 @@
 - 第一次构建尝试停在 WP8.1 `PhoneIdentity` 的命名空间校验；已修复。
 - 第二次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52073119661 。已修复 PowerShell 7 下 `MSBuildExtensionsPath` 为空的路径回退。
 - 第三次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52076779408 。VS2015 安装、targets/SDK 校验均通过，构建在 NuGet restore 阶段因 NuGet 8 不接受 `-Properties` 而停止；已移除该参数。
-- 第四次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52079329864 。使用修复后的 restore 命令和 ISO 缓存恢复/保存流程；结果待实际日志确认，未完成前不宣称 WP8.1 APPX 已生成。
+- 第四次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52079329864 。NuGet 8 已能启动 restore，但 MSBuild 14 无法识别其生成的 `PackageReference Version` 属性（MSB4066）。
+- 第五次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52081447073 。restore 改用现代 MSBuild，并通过 `VisualStudioVersion=14.0` / `MSBuildExtensionsPath` 指向已安装的 Phone 8.1 targets；构建仍使用 MSBuild 14。结果待实际日志确认。
 
 ## Release 尝试结果
 

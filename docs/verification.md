@@ -37,7 +37,7 @@
 - 成功 run：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52078896661 （提交 `c10413a`）。
 - 两个架构均生成 `LumiaLightroom.Win10M_0.3.18.2_<arch>.appx`，校验为未签名，Identity/Publisher/Version/最低系统保持不变，主程序和 Win2D 原生 DLL 的 PE 架构匹配。
 - `.NET Native Framework/Runtime` 与 `VCLibs` 是平台框架；Hosted 镜像只带旧版 ExtensionSDK，不能据此重打包或伪造 1.7 框架。CI 明确记录 `platformFrameworkDependencies`，不把它们作为 sibling APPX 分发。
-- WP8.1 官方 VS2015 Update 3 已在 `windows-2022` 探针中成功安装，Authenticode 校验通过，MSBuild 14、WindowsXaml v14.0\\8.1 targets 和 WindowsPhoneApp v8.1 SDK 均存在。第三次探针 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52076779408 已进入 NuGet restore，但 NuGet 8 不接受旧 `-Properties` 参数；修复后第四次探针 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52079329864 仍在运行。Hosted 组合仍属非官方兼容性尝试。
+- WP8.1 官方 VS2015 Update 3 已在 `windows-2022` 探针中成功安装，Authenticode 校验通过，MSBuild 14、WindowsXaml v14.0\\8.1 targets 和 WindowsPhoneApp v8.1 SDK 均存在。第三次探针 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52076779408 暴露 NuGet 8 不接受旧 `-Properties`；第四次 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52079329864 进一步暴露 MSBuild 14 无法评估 NuGet 8 的 `PackageReference` restore targets。第五次 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52081447073 改为现代 MSBuild restore + VS2015 Phone targets，仍在运行。Hosted 组合仍属非官方兼容性尝试。
 
 ## 明确未执行
 
