@@ -11,8 +11,8 @@
 | `python3 tests/validate_repository.py` | PASS：包身份未变、XAML 可解析、共享触摸合约存在、品牌 PNG 尺寸正确、未发现明显凭证 |
 | `python3 tests/validate_csharp_syntax.py` | PASS：tree-sitter 解析 89 个 C# 文件，无语法错误或 C#7+ out 变量/throw 表达式/元组/本地函数构造；不是语义编译 |
 | `python3 -m unittest discover -s tests -p 'test_*.py' -v` | PASS：18 项契约/参考校验测试 |
-| `python3 scripts/ci/validate_workflows.py` | PASS：四矩阵、runner 标签、tag 解析、签名边界；PowerShell 未执行 |
-| `actionlint 1.7.7`（legacy/UWP-2017 标签配置） | PASS：两个工作流无 lint 错误 |
+| `python3 scripts/ci/validate_workflows.py` | PASS：UWP/WP81 独立工作流、两架构矩阵、tag 解析、签名边界；PowerShell 未执行 |
+| `actionlint 1.7.7` | PASS：CI、WP81 CI、共享包构建、Release 与 WP81 探针工作流无 lint 错误 |
 | `git diff --check` | PASS：无空白错误 |
 | `contracts/template_hash.py ... --compact --check` | PASS：photo `27d93e150349245b`、preset `5d18facfaac4ae2c` |
 
@@ -31,10 +31,18 @@
 - 已执行：schema JSON/本地 `$ref` 检查、新增 5 个 xUnit Fact 的源码审查、`git diff --check`。
 - 未执行：`dotnet test`、UWP SDK 构建、设备 OAuth/卡片解析。本机没有 .NET/Windows 工具链。
 
+## 已执行：GitHub Hosted Windows 构建
+
+- UWP ARM/x86 已在 `windows-2022` 上完成 NuGet restore、C#/XAML 编译、.NET Native、APPX 打包和包校验。
+- 成功 run：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52077276348 （提交 `a0e11cd`）。
+- 两个架构均生成 `LumiaLightroom.Win10M_0.3.18.2_<arch>.appx`，校验为未签名，Identity/Publisher/Version/最低系统保持不变，主程序和 Win2D 原生 DLL 的 PE 架构匹配。
+- `.NET Native Framework/Runtime` 与 `VCLibs` 是平台框架；Hosted 镜像只带旧版 ExtensionSDK，不能据此重打包或伪造 1.7 框架。CI 明确记录 `platformFrameworkDependencies`，不把它们作为 sibling APPX 分发。
+- WP8.1 官方 VS2015 Update 3 已在 `windows-2022` 探针中成功安装，Authenticode 校验通过，MSBuild 14、WindowsXaml v14.0\\8.1 targets 和 WindowsPhoneApp v8.1 SDK 均存在。Hosted 组合仍属非官方兼容性尝试。
+
 ## 明确未执行
 
-- WP8.1 ARM/x86 与 UWP ARM/x86 的 C# 语义编译、XAML 编译、NuGet restore、.NET Native/AOT。
-- APPX 生成、PE 架构检查、PackageDependency 满足性、Authenticode 签名、商店上传。
+- WP8.1 ARM/x86 的完整 APPX 构建（探针进行中）。
+- APPX 安装、真机启动、Authenticode 签名、商店上传。
 - 真机/模拟器冷启动、权限拒绝、大图、触摸手势、撤销/重做、后台恢复。
 - WP8.1 启动根因的真机复验。静态审查已确认首页 `FavoriteStar`/`Share` 枚举会在 WP8.1 XAML 编译或首页解析时阻断，代码已改为 `Favorite`/`Sync`；尚未执行 Windows XAML 编译或设备冷启动。参考：https://learn.microsoft.com/en-us/uwp/api/windows.ui.xaml.controls.symbol 。
 - MobileCore OAuth PKCE、DurableTokenStore、账户中心、更新接口。
@@ -44,13 +52,9 @@
 
 ## CI 状态
 
-- `windows-ci.yml` 的 `contracts` job 可在 Ubuntu 执行上述可移植检查。
-- Windows 构建 job 需要 `legacy` 与 `UWP-2017` 两个 self-hosted Windows 标签；没有 hosted fallback。
-- 仓库 runner API 返回 `total_count: 0`，组织 runner API 需要 `admin:org`，因此在 runner 配置前无法完成真实 Windows 构建。
-- 分支推送后的实际 Actions run URL 和结果记录在 `HANDOFF.md`；不得把 queued/failed/skipped 写成 build passed。
-
-本分支提交 `f6241fa` 的 push run 为 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52057543390 ：contracts job PASS；runner 标签 job FAIL；matrix prepare 和四个 Windows build job SKIPPED。PR 同步 run 为 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52057574679 。
-分享/跨设备修复提交 `69b9696` 的 push/PR run 为 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52063819740 和 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52063823193 ：contracts PASS；runner 标签 FAIL；矩阵 SKIPPED。
+- 普通 CI 不读取签名 Secrets；UWP 与 WP8.1 使用独立工作流，WP8.1 失败不会影响 UWP 结果。
+- Release 仅在精确 `wp81-v*` / `uwp-v*` tag 上运行，并在 protected `release` environment 中校验 Store 提供的签名 Secrets。
+- 不得把 queued/failed/skipped 写成 build passed；最终 run 与 artifact 链接记录在 `HANDOFF.md`。
 
 ## 重新验证命令
 
@@ -63,4 +67,4 @@ python3 scripts/ci/validate_workflows.py
 git diff --check
 ```
 
-Windows Runner 就绪后，以分支手动触发 `Windows package CI`，下载四个矩阵 job 的 `verification.json`、Markdown 报告、APPX 与 `SHA256SUMS`，再分别做 ARM/x86 安装与设备验收。
+在 GitHub Actions 手动触发 `Windows package CI` 或 `WP81 package CI`，下载对应架构的 `verification.json`、Markdown 报告、APPX 与 `SHA256SUMS`，再分别做 ARM/x86 安装与设备验收。

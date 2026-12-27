@@ -87,23 +87,24 @@ MobileCore Luma 是面向 **Windows Phone 8.1 Runtime AppX** 与 **Windows 10 Mo
 
 ## 构建
 
-推荐使用 GitHub Actions。工作流：
+推荐使用 GitHub Actions，普通 CI 不需要签名 Secrets：
 
-- [`.github/workflows/windows-ci.yml`](.github/workflows/windows-ci.yml)
-- [`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)
+- [`.github/workflows/windows-ci.yml`](.github/workflows/windows-ci.yml)：W10M/UWP ARM / x86 未签名 Release。
+- [`.github/workflows/windows-wp81-ci.yml`](.github/workflows/windows-wp81-ci.yml)：WP8.1 ARM / x86 独立尝试，失败不会把 UWP CI 标红。
+- [`.github/workflows/windows-package.yml`](.github/workflows/windows-package.yml)：两端共享的 Hosted 构建与包校验实现。
+- [`.github/workflows/windows-wp81-probe.yml`](.github/workflows/windows-wp81-probe.yml)：在 `windows-2022` 上安装官方 VS2015 Update 3 并验证 WP8.1 targets/SDK 的实验性探针。
+- [`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)：精确 tag + protected environment 的签名发布。
 
 矩阵：
 
-| Runtime | 架构 | Runner 标签 |
-| --- | --- | --- |
-| WP8.1 | ARM | `self-hosted`, `Windows`, `legacy` |
-| WP8.1 | x86 | `self-hosted`, `Windows`, `legacy` |
-| Windows 10 Mobile / UWP | ARM | `self-hosted`, `Windows`, `UWP-2017` |
-| Windows 10 Mobile / UWP | x86 | `self-hosted`, `Windows`, `UWP-2017` |
+| Runtime | 架构 | Runner | 工具链 |
+| --- | --- | --- | --- |
+| Windows 10 Mobile / UWP | ARM / x86 | `windows-2022` | VS2022 MSBuild、UAP 10.0.19041.0、.NET Native |
+| WP8.1 | ARM / x86 | `windows-2022`（探针） | 官方 VS2015 Update 3、MSBuild 14、Phone 8.1 targets |
 
-Runner 必须预装对应 Visual Studio / MSBuild、Windows Phone 8.1 targets、UAP 10.0.19041.0、NuGet 和 .NET Native。`legacy` 需要 VS2015 / MSBuild 14、Phone 8.1 targets 与 NuGet 5.8+（可用 VS2017 x86 MSBuild 做 PackageReference 还原）；`UWP-2017` 需要 VS2017 x86 MSBuild、UWP 工作负载、UAP 19041 与 .NET Native。工作流不会回退到假定具备 WP8.1 工具链的 GitHub Hosted Runner。
+UWP Hosted 构建已实际生成 ARM/x86 APPX。WP8.1 的 Hosted 组合不属于微软官方支持矩阵，因此保留独立探针和真实日志，不与 UWP 成功状态绑定。
 
-CI 验证 NuGet 还原、AppX Manifest、包身份、签名状态、依赖 APPX、主程序与 Win2D/VCLibs 原生 DLL 的 PE 架构，以及 UWP Release 的 .NET Native Framework/Runtime 依赖。产物包含独立 APPX、依赖包、`SHA256SUMS.txt`、`verification.json` 和构建报告。
+CI 验证 NuGet 还原、AppX Manifest、包身份、签名状态、主程序与 Win2D 原生 DLL 的 PE 架构，以及 UWP Release 的 .NET Native Framework/Runtime 依赖声明。.NET Native 与 VCLibs 属于 Windows/Store 平台框架，不复制为 sibling APPX；`verification.json` 会将它们记录为 `platformFrameworkDependencies`。产物包含主 APPX、`SHA256SUMS.txt`、`verification.json` 和构建报告。
 
 本地 Windows 示例：
 
@@ -111,7 +112,7 @@ CI 验证 NuGet 还原、AppX Manifest、包身份、签名状态、依赖 APPX�
 MSBuild src\LumiaLightroom.Win10M\LumiaLightroom.Win10M.csproj /t:Rebuild /p:Configuration=Release /p:Platform=ARM /p:AppxPackageSigningEnabled=false
 ```
 
-WP8.1 必须使用 VS2015 / MSBuild 14 的 Phone 8.1 targets。签名证书和密码只通过受保护的 CI Secrets 注入，不得提交到仓库。
+WP8.1 必须使用 VS2015 / MSBuild 14 的 Phone 8.1 targets；普通 Hosted 镜像不预装，需运行探针工作流。签名证书和密码只通过受保护的 CI Secrets 注入，不得提交到仓库。
 
 ## 测试
 
