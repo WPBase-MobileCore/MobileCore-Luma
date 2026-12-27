@@ -86,7 +86,7 @@ jobs:
           $log = Join-Path $env:RUNNER_TEMP 'vs2015-setup.log'
           $process = Start-Process -FilePath $setup -ArgumentList @(
             '/q', '/norestart', '/NoRefresh', "/Log $log",
-            '/InstallSelectableItems', 'ToolsForWin81_WP80_WP81;NativeLanguageSupport_VC'
+            '/InstallSelectableItems', 'ToolsForWin81_WP80_WP81'
           ) -Wait -PassThru
           Write-Host "VS2015 setup exit code: $($process.ExitCode)"
           if ($process.ExitCode -ne 0) { throw "VS2015 setup failed with exit code $($process.ExitCode)" }
