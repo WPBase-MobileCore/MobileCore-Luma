@@ -174,6 +174,21 @@ if ($Runtime -eq 'UWP') {
         Copy-Item -LiteralPath $_.FullName -Destination $destination -Force
       }
     }
+  $extensionSdkRoot = Join-Path ${env:ProgramFiles(x86)} 'Microsoft SDKs\Windows Kits\10\ExtensionSDKs'
+  if (Test-Path -LiteralPath $extensionSdkRoot -PathType Container) {
+    Get-ChildItem -LiteralPath $extensionSdkRoot -Recurse -File |
+      Where-Object {
+        $_.Extension -ieq '.appx' -and
+        $_.Name -match '^Microsoft\.NET\.Native\.(Framework|Runtime)\.' -and
+        $_.FullName -match "\\$Architecture\\"
+      } |
+      ForEach-Object {
+        $destination = Join-Path $packageDirectory $_.Name
+        if (-not (Test-Path -LiteralPath $destination)) {
+          Copy-Item -LiteralPath $_.FullName -Destination $destination -Force
+        }
+      }
+  }
 }
 $packages = @(Get-ChildItem -LiteralPath $packageDirectory -Recurse -File |
   Where-Object { $_.Extension -ieq '.appx' } | Sort-Object Name)
