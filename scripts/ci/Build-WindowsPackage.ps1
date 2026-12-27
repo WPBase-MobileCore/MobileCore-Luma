@@ -79,7 +79,7 @@ if ($Runtime -eq 'WP81') {
     throw "Windows Phone 8.1 targets not found: $phoneTargets"
   }
   & $nuget restore $Contract.Project -NonInteractive -MSBuildPath $restoreMsbuild `
-    -Properties 'VisualStudioVersion=14.0' -Verbosity detailed
+    -Verbosity detailed
   Assert-NativeExitCode 'NuGet restore (WP81)'
 } else {
   $uapRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Platforms\UAP'
