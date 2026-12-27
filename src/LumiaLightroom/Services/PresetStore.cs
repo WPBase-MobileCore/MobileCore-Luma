@@ -82,7 +82,7 @@ namespace LumiaLightroom.Services
                 try
                 {
                     temporary = await folder.CreateFileAsync(temporaryName, CreationCollisionOption.FailIfExists);
-                    await FileIO.WriteTextAsync(temporary, json, UnicodeEncoding.Utf8);
+                    await FileIO.WriteTextAsync(temporary, json, new UnicodeEncoding(false, false));
 
                     // 目标存在时使用平台提供的同目录移动替换；不存在时才允许移动。
                     IReadOnlyList<StorageFile> existing = await folder.GetFilesAsync();
@@ -97,7 +97,7 @@ namespace LumiaLightroom.Services
                     }
                     if (destination != null)
                     {
-#if WINDOWS_UWP
+#if !WINDOWS_PHONE_APP
                         await temporary.MoveAndReplaceAsync(destination);
 #else
                         await temporary.MoveAsync(folder, finalName, NameCollisionOption.ReplaceExisting);
@@ -174,7 +174,7 @@ namespace LumiaLightroom.Services
             ulong size = (await file.GetBasicPropertiesAsync()).Size;
             if (size > (ulong)PresetCodec.MaxJsonBytes)
                 throw new PresetFormatException("document", "预设文件超过 256 KiB。");
-            string json = await FileIO.ReadTextAsync(file, UnicodeEncoding.Utf8);
+            string json = await FileIO.ReadTextAsync(file, new UnicodeEncoding(false, false));
             if (Encoding.UTF8.GetByteCount(json) > PresetCodec.MaxJsonBytes)
                 throw new PresetFormatException("document", "预设文件超过 256 KiB。");
             return json;

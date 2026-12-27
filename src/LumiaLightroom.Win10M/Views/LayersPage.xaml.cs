@@ -168,7 +168,7 @@ namespace LumiaLightroom.Views
             }
         }
 
-        private void OnSizeChanged(object sender, RangeBaseValueChangedEventArgs e)
+        private void OnSizeChanged(object sender, LumiaLightroom.Controls.TouchSlider.ValueChangedEventArgs e)
         {
             if (_updatingUi) return;
             OverlayLayer layer = Session.SelectedLayer;

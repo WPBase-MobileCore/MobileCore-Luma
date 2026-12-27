@@ -121,7 +121,7 @@ namespace LumiaLightroom.Views
             session.InvalidatePreview();
         }
 
-        private void OnIntensityChanged(object sender, RangeBaseValueChangedEventArgs e)
+        private void OnIntensityChanged(object sender, LumiaLightroom.Controls.TouchSlider.ValueChangedEventArgs e)
         {
             if (_updatingUi) return;
             var session = PhotoSession.Current;

@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Windows.Security.Cryptography;
 using LumiaLightroom.MobileCore;
 using MegaApp.Sdk.Uwp;
 using Newtonsoft.Json;
@@ -117,7 +118,7 @@ namespace LumiaLightroom.Services
                 using (var request = new HttpRequestMessage(method, new Uri(url)))
                 {
                     request.Headers.Authorization = new HttpCredentialsHeaderValue("Bearer", token);
-                    if (json != null) request.Content = new HttpStringContent(json, UnicodeEncoding.Utf8, "application/json");
+                    if (json != null) request.Content = new HttpStringContent(json, Windows.Storage.Streams.UnicodeEncoding.Utf8, "application/json");
                     if (bytes != null)
                     {
                         request.Headers.TryAppendWithoutValidation("X-Chunk-Sha256", chunkHash);

@@ -74,7 +74,6 @@
     </Compile>
     <Compile Include="Converters\DoubleStringConverter.cs" />
     <Compile Include="Controls\TouchSlider.cs" />
-    <Compile Include="Services\ThemeManager.cs" />
     <Compile Include="MobileCore\Wp81*.cs" />
     <Compile Include="Services\Wp81*.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
