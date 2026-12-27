@@ -262,7 +262,7 @@ function Assert-AssetsDependencies {
     if ($library -notmatch '^Microsoft\.VCLibs(?:\.Resources)?/([0-9][0-9A-Za-z.\-]*)$') {
       throw "Unexpected VCLibs library key '$library'"
     }
-    $requiredDependencyPatterns.Add("Microsoft.VCLibs*_$Architecture.appx")
+    if ($Contract.Runtime -ne 'UWP') { $requiredDependencyPatterns.Add("Microsoft.VCLibs*_$Architecture.appx") }
   }
   $dependencyRecords = @()
   foreach ($package in $Packages) {
@@ -298,9 +298,9 @@ function Assert-AssetsDependencies {
     if (-not [version]::TryParse($requiredVersionText, [ref]$requiredVersion)) {
       throw "Invalid dependency MinVersion '$requiredVersionText' for '$requiredName'"
     }
-    if ($requiredName -match '^Microsoft\.NET\.Native\.(Framework|Runtime)\.') {
-      # .NET Native framework/runtime packages are platform components delivered
-      # by Windows/Store, not redistributable sibling APPX files in this package.
+    if ($requiredName -match '^Microsoft\.(NET\.Native\.(Framework|Runtime)|VCLibs)\.') {
+      # .NET Native and VCLibs framework packages are platform components
+      # delivered by Windows/Store, not sibling APPX files in this package.
       $platformFrameworkDependencies += [pscustomobject]@{
         name = $requiredName
         publisher = $requiredPublisher

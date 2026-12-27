@@ -73,7 +73,8 @@ if ($Runtime -eq 'WP81') {
 $nuget = Find-NuGet
 
 if ($Runtime -eq 'WP81') {
-  $phoneTargets = Join-Path ${env:MSBuildExtensionsPath} 'Microsoft\WindowsXaml\v14.0\8.1\Microsoft.Windows.UI.Xaml.CSharp.targets'
+  $msbuildExtensions = if ($env:MSBuildExtensionsPath) { $env:MSBuildExtensionsPath } else { Join-Path ${env:ProgramFiles(x86)} 'MSBuild' }
+  $phoneTargets = Join-Path $msbuildExtensions 'Microsoft\WindowsXaml\v14.0\8.1\Microsoft.Windows.UI.Xaml.CSharp.targets'
   if (-not (Test-Path -LiteralPath $phoneTargets -PathType Leaf)) {
     throw "Windows Phone 8.1 targets not found: $phoneTargets"
   }
