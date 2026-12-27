@@ -39,6 +39,7 @@ jobs:
           } | ConvertTo-Json | Tee-Object -FilePath "$env:RUNNER_TEMP\wp81-hosted-before.json"
 
       - name: Restore official VS2015 Update 3 ISO
+        id: restore_iso
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/vs2015.3.com_enu.iso
@@ -63,7 +64,7 @@ jobs:
           'cache_ready=true' | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Save official VS2015 Update 3 ISO
-        if: ${{ always() && steps.download_iso.outputs.cache_ready == 'true' }}
+        if: ${{ always() && steps.restore_iso.outputs.cache-hit != 'true' && steps.download_iso.outputs.cache_ready == 'true' }}
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/vs2015.3.com_enu.iso
