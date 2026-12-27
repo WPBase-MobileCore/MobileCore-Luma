@@ -15,7 +15,7 @@ using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
 using MegaApp.Sdk.Uwp;
 #if WINDOWS_PHONE_APP
-using Microsoft.Phone.Controls;
+using Windows.ApplicationModel.Activation;
 #endif
 
 namespace LumiaLightroom.Views

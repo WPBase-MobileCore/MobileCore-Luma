@@ -4,7 +4,6 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,7 +33,7 @@ namespace LumiaLightroom.Services
             {
                 if (!stream.CanSeek || stream.Length != source.Length) throw new InvalidDataException("Selected photo is not a stable seekable stream.");
                 string digest;
-                using (var sha = SHA256.Create()) digest = Hash(sha.ComputeHash(stream));
+                digest = Wp81Crypto.Sha256Hex(stream);
                 stream.Position = 0;
                 await _runtime.EnsureInitializedAsync();
                 if (!_runtime.Config.IsEnabled || _runtime.Client == null) throw new InvalidOperationException(_runtime.Config.DisabledReason);
@@ -56,7 +55,7 @@ namespace LumiaLightroom.Services
                         stream.Position = offset;
                         await ReadExactlyAsync(stream, bytes, count, cancellationToken);
                         string chunkHash;
-                        using (var sha = SHA256.Create()) chunkHash = Hash(sha.ComputeHash(bytes));
+                        chunkHash = Wp81Crypto.Sha256Hex(bytes);
                         try
                         {
                             var next = await SendAsync<UploadState>(HttpMethod.Put, path + "?offset=" + offset.ToString(CultureInfo.InvariantCulture), token,
@@ -174,12 +173,6 @@ namespace LumiaLightroom.Services
                 if (next <= 0) throw new IOException("Selected photo changed while uploading.");
                 read += next;
             }
-        }
-        private static string Hash(byte[] bytes)
-        {
-            var builder = new StringBuilder(bytes.Length * 2);
-            foreach (var value in bytes) builder.Append(value.ToString("x2", CultureInfo.InvariantCulture));
-            return builder.ToString();
         }
         private sealed class UploadState
         {

@@ -5,9 +5,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using LumiaLightroom.MobileCore;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -62,13 +62,10 @@ namespace MegaApp.Sdk.Uwp
         public static string ComputeTemplateHash(string rawTemplateJson)
         {
             if (string.IsNullOrEmpty(rawTemplateJson)) return string.Empty;
-            using (var sha = SHA256.Create())
-            {
-                var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(rawTemplateJson));
-                var sb = new StringBuilder(16);
-                for (var i = 0; i < 8; i++) sb.Append(bytes[i].ToString("x2", CultureInfo.InvariantCulture));
-                return sb.ToString();
-            }
+            var bytes = Wp81Crypto.Sha256(Encoding.UTF8.GetBytes(rawTemplateJson));
+            var sb = new StringBuilder(16);
+            for (var i = 0; i < 8; i++) sb.Append(bytes[i].ToString("x2", CultureInfo.InvariantCulture));
+            return sb.ToString();
         }
 
         public static string ExtractRawJsonObjectProperty(string json, string propertyName)

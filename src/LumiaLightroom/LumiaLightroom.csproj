@@ -228,15 +228,6 @@
       <HintPath>$(NuGetPackageRoot)newtonsoft.json\13.0.3\lib\net45\Newtonsoft.Json.dll</HintPath>
       <Private>True</Private>
     </Reference>
-    <Reference Include="System.Security.Cryptography">
-      <HintPath>$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\WindowsPhoneApp\v8.1\System.Security.Cryptography.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Security.Cryptography.Algorithms">
-      <HintPath>$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\WindowsPhoneApp\v8.1\System.Security.Cryptography.Algorithms.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Security.Cryptography.Primitives">
-      <HintPath>$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\WindowsPhoneApp\v8.1\System.Security.Cryptography.Primitives.dll</HintPath>
-    </Reference>
   </ItemGroup>
   <ItemGroup Condition="'$(Platform)' == 'x86'">
     <Content Include="Native\VCLibs\x86\msvcp120_app.dll">

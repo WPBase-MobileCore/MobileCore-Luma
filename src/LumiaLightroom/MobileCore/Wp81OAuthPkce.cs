@@ -1,8 +1,8 @@
 // Mechanical WP8.1/C#6 compatibility port of MobileCore-SDK OAuthPkce.cs. Protocol unchanged.
 using System;
 using System.Collections.Generic;
-using System.Security.Cryptography;
 using System.Text;
+using LumiaLightroom.MobileCore;
 
 namespace MegaApp.Sdk.Uwp
 {
@@ -10,24 +10,12 @@ namespace MegaApp.Sdk.Uwp
     {
         public static string NewVerifier()
         {
-            var bytes = new byte[32];
-            using (var generator = RandomNumberGenerator.Create())
-            {
-                generator.GetBytes(bytes);
-            }
-
-            return Base64Url(bytes);
+            return Base64Url(Wp81Crypto.RandomBytes(32));
         }
 
         public static string NewState()
         {
-            var bytes = new byte[32];
-            using (var generator = RandomNumberGenerator.Create())
-            {
-                generator.GetBytes(bytes);
-            }
-
-            return Base64Url(bytes);
+            return Base64Url(Wp81Crypto.RandomBytes(32));
         }
 
         public static string CreateChallenge(string verifier)
@@ -37,8 +25,7 @@ namespace MegaApp.Sdk.Uwp
                 throw new ArgumentException("The PKCE verifier is invalid.", nameof(verifier));
             }
 
-            using (var sha = SHA256.Create())
-                return Base64Url(sha.ComputeHash(Encoding.ASCII.GetBytes(verifier)));
+            return Base64Url(Wp81Crypto.Sha256(Encoding.ASCII.GetBytes(verifier)));
         }
 
         public static bool IsValidVerifier(string verifier)
