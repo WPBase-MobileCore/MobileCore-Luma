@@ -171,7 +171,7 @@ namespace LumiaLightroom.Services
             // automatically duplicate them after an ambiguous transport failure.
             return !method.Equals(HttpMethod.Post);
         }
-        private static TimeSpan? GetRetryDelay(Windows.Web.Http.Headers.HttpResponseHeaders headers)
+        private static TimeSpan? GetRetryDelay(Windows.Web.Http.Headers.HttpResponseHeaderCollection headers)
         {
             string value;
             int seconds;
