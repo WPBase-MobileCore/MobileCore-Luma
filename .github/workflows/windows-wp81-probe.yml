@@ -1,6 +1,9 @@
 name: WP81 hosted toolchain probe
 
 on:
+  push:
+    branches: [restore-mobilecore-luma]
+    paths: ['.github/workflows/windows-wp81-probe.yml']
   workflow_dispatch:
     inputs:
       install_vs2015:
