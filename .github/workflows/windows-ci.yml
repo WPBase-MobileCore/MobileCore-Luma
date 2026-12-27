@@ -121,7 +121,6 @@ jobs:
     env:
       RUNTIME: ${{ matrix.target }}
       ARCHITECTURE: ${{ matrix.arch }}
-      OUTPUT_DIRECTORY: ${{ runner.temp }}/luma-${{ matrix.target }}-${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -143,6 +142,8 @@ jobs:
       - name: Detect toolchain, restore, build and verify unsigned APPX
         id: build
         shell: pwsh
+        env:
+          OUTPUT_DIRECTORY: ${{ runner.temp }}/luma-${{ matrix.target }}-${{ matrix.arch }}
         run: |
           ./scripts/ci/Build-WindowsPackage.ps1 `
             -Runtime $env:RUNTIME `
@@ -155,6 +156,7 @@ jobs:
         shell: pwsh
         env:
           BUILD_OUTCOME: ${{ steps.build.outcome == 'success' && 'success' || 'failure' }}
+          OUTPUT_DIRECTORY: ${{ runner.temp }}/luma-${{ matrix.target }}-${{ matrix.arch }}
         run: |
           ./scripts/ci/Write-BuildReport.ps1 `
             -Runtime $env:RUNTIME `
