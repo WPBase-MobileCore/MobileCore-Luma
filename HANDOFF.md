@@ -67,7 +67,10 @@
 - 第二次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52073119661 。已修复 PowerShell 7 下 `MSBuildExtensionsPath` 为空的路径回退。
 - 第三次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52076779408 。VS2015 安装、targets/SDK 校验均通过，构建在 NuGet restore 阶段因 NuGet 8 不接受 `-Properties` 而停止；已移除该参数。
 - 第四次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52079329864 。NuGet 8 已能启动 restore，但 MSBuild 14 无法识别其生成的 `PackageReference Version` 属性（MSB4066）。
-- 第五次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52081447073 。restore 改用现代 MSBuild，并通过 `VisualStudioVersion=14.0` / `MSBuildExtensionsPath` 指向已安装的 Phone 8.1 targets；构建仍使用 MSBuild 14。结果待实际日志确认。
+- 第五次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52081447073 暴露 `Find-MSBuild` 在 VS2015 安装后仍优先返回 MSBuild 14；已限制 legacy fallback 仅在显式请求 14.0 时使用。
+- 第六次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52084673961 的 NuGet restore 成功，构建在项目解析阶段失败于 MSBuild 14 不支持 attribute 形式 `<Content Link="...">`；已改为子元素。
+- 第七次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52087626220 进入 C# 编译，报告 Newtonsoft.Json、System.Security.Cryptography、`HttpResponseHeaders` 和 Phone picker continuation 类型/引用缺失；已补显式引用与命名空间。
+- 第八次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52090501271 正在运行；未完成前不宣称 WP8.1 APPX 已生成。
 
 ## Release 尝试结果
 
