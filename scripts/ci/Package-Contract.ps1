@@ -111,23 +111,25 @@ function Get-ZipEntryPeMachine {
   $entry = $Zip.GetEntry($EntryName)
   if (-not $entry) { throw "Required native runtime entry missing from APPX: $EntryName" }
   $stream = $entry.Open()
+  $memory = [IO.MemoryStream]::new()
   try {
+    $stream.CopyTo($memory)
+  } finally { $stream.Dispose() }
+  try {
+    $memory.Position = 0
     $header = New-Object byte[] 64
     $read = 0
     while ($read -lt $header.Length) {
-      $count = $stream.Read($header, $read, $header.Length - $read)
+      $count = $memory.Read($header, $read, $header.Length - $read)
       if ($count -eq 0) { throw "Truncated PE header: $EntryName" }
       $read += $count
     }
-  } finally { $stream.Dispose() }
-  $peOffset = [BitConverter]::ToInt32($header, 60)
-  if ($peOffset -lt 0 -or $peOffset -gt $entry.Length - 6) { throw "Invalid PE header offset: $EntryName" }
-  $peStream = $entry.Open()
-  try {
-    [void]$peStream.Seek($peOffset, [IO.SeekOrigin]::Begin)
+    $peOffset = [BitConverter]::ToInt32($header, 60)
+    if ($peOffset -lt 0 -or $peOffset -gt $entry.Length - 6) { throw "Invalid PE header offset: $EntryName" }
+    $memory.Position = $peOffset
     $peHeader = New-Object byte[] 6
-    if ($peStream.Read($peHeader, 0, $peHeader.Length) -ne 6) { throw "Truncated PE signature: $EntryName" }
-  } finally { $peStream.Dispose() }
+    if ($memory.Read($peHeader, 0, $peHeader.Length) -ne 6) { throw "Truncated PE signature: $EntryName" }
+  } finally { $memory.Dispose() }
   if ([Text.Encoding]::ASCII.GetString($peHeader, 0, 4) -ne "PE`0`0") { throw "Native runtime is not PE: $EntryName" }
   $machine = [BitConverter]::ToUInt16($peHeader, 4)
   $allowedMachines = if ($Architecture -eq 'x86') { @(0x014c) } else { @(0x01c0, 0x01c4) }
@@ -217,31 +219,7 @@ function Assert-AppxPackage {
       }
       $expectedExecutable = $Contract.Executable.Replace('$targetnametoken$', $Contract.Assembly)
       if (-not $zip.GetEntry($expectedExecutable)) { throw "Packaged executable missing: $expectedExecutable" }
-      $peEntry = $zip.GetEntry($expectedExecutable)
-      $stream = $peEntry.Open()
-      try {
-        $header = New-Object byte[] 64
-        $read = 0
-        while ($read -lt $header.Length) {
-          $count = $stream.Read($header, $read, $header.Length - $read)
-          if ($count -eq 0) { throw "Truncated PE header: $expectedExecutable" }
-          $read += $count
-        }
-      } finally { $stream.Dispose() }
-      $peOffset = [BitConverter]::ToInt32($header, 60)
-      if ($peOffset -lt 0 -or $peOffset -gt $peEntry.Length - 6) { throw "Invalid PE header offset: $expectedExecutable" }
-      $peStream = $peEntry.Open()
-      try {
-        [void]$peStream.Seek($peOffset, [IO.SeekOrigin]::Begin)
-        $peHeader = New-Object byte[] 6
-        if ($peStream.Read($peHeader, 0, $peHeader.Length) -ne 6) { throw 'Truncated PE signature' }
-      } finally { $peStream.Dispose() }
-      if ([Text.Encoding]::ASCII.GetString($peHeader, 0, 4) -ne "PE`0`0") { throw "Executable is not PE: $expectedExecutable" }
-      $machine = [BitConverter]::ToUInt16($peHeader, 4)
-      $allowedMachines = if ($Architecture -eq 'x86') { @(0x014c) } else { @(0x01c0, 0x01c4) }
-      if ($machine -notin $allowedMachines) {
-    throw "PE machine 0x$($machine.ToString('X4')) is incompatible with ${Architecture}: $expectedExecutable"
-      }
+      [void](Get-ZipEntryPeMachine -Zip $zip -EntryName $expectedExecutable -Architecture $Architecture)
     }
   } finally { $zip.Dispose() }
   $hash = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
