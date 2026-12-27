@@ -7,7 +7,7 @@
     <ProjectGuid>{B7E2A1F3-4C5D-6E7F-8A9B-0C1D2E3F4A5B}</ProjectGuid>
     <OutputType>AppContainerExe</OutputType>
     <RootNamespace>LumiaLightroom</RootNamespace>
-    <AssemblyName>LumiaLightroom</AssemblyName>
+    <AssemblyName>MobileCore.Luma.WP81</AssemblyName>
     <DefaultLanguage>zh-CN</DefaultLanguage>
     <TargetPlatformIdentifier>WindowsPhoneApp</TargetPlatformIdentifier>
     <TargetPlatformVersion>8.1</TargetPlatformVersion>

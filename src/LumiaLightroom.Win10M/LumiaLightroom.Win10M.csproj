@@ -8,7 +8,7 @@
     <ProjectGuid>{6CBE74C4-5E75-4DFA-9F18-9B8B0CF31D62}</ProjectGuid>
     <OutputType>AppContainerExe</OutputType>
     <RootNamespace>LumiaLightroom</RootNamespace>
-    <AssemblyName>LumiaLightroom.Win10M</AssemblyName>
+    <AssemblyName>MobileCore.Luma</AssemblyName>
     <DefaultLanguage>zh-CN</DefaultLanguage>
     <TargetPlatformIdentifier>UAP</TargetPlatformIdentifier>
     <TargetPlatformVersion Condition=" '$(TargetPlatformVersion)' == '' ">10.0.19041.0</TargetPlatformVersion>

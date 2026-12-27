@@ -7,7 +7,7 @@
 | 项目 | WP8.1 Runtime | Windows 10 Mobile / UWP |
 | --- | --- | --- |
 | 显示名 | MobileCore Luma | MobileCore Luma |
-| 程序集 | `LumiaLightroom` | `LumiaLightroom.Win10M` |
+| 程序集 | `MobileCore.Luma.WP81` | `MobileCore.Luma` |
 | Package Identity Name | `MobileCore.Luma.WP81` | `MobileCore.Luma` |
 | Publisher | `CN=MegaApp-UwpProbe-Test` | `CN=MegaApp-UwpProbe-Test` |
 | PhoneProductId | `b7e2a1f3-4c5d-6e7f-8a9b-0c1d2e3f4a5b`（保留） | 同左（保留） |
