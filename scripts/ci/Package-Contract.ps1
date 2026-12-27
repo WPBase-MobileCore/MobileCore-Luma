@@ -240,7 +240,7 @@ function Assert-AppxPackage {
       $machine = [BitConverter]::ToUInt16($peHeader, 4)
       $allowedMachines = if ($Architecture -eq 'x86') { @(0x014c) } else { @(0x01c0, 0x01c4) }
       if ($machine -notin $allowedMachines) {
-        throw "PE machine 0x$($machine.ToString('X4')) is incompatible with $Architecture: $expectedExecutable"
+    throw "PE machine 0x$($machine.ToString('X4')) is incompatible with ${Architecture}: $expectedExecutable"
       }
     }
   } finally { $zip.Dispose() }
