@@ -7,6 +7,7 @@ using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
+using Windows.UI.Popups;
 
 namespace LumiaLightroom
 {
@@ -41,25 +42,15 @@ namespace LumiaLightroom
         }
 
         /// <summary>崩溃写入 LocalState\crash.log，可经设备门户文件 API 取回。</summary>
-        public static async void LogCrash(string tag, Exception ex)
+        public static void LogCrash(string tag, Exception ex)
         {
-            try
-            {
-                var file = await Windows.Storage.ApplicationData.Current.LocalFolder
-                    .CreateFileAsync("crash.log", Windows.Storage.CreationCollisionOption.OpenIfExists);
-                string old = await Windows.Storage.FileIO.ReadTextAsync(file);
-                await Windows.Storage.FileIO.WriteTextAsync(
-                    file,
-                    old + "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] " + tag + ": " +
-                    (ex != null ? ex.ToString() : "(null)") + "\r\n\r\n");
-            }
-            catch { }
+            Services.CrashLog.Write(tag, ex);
         }
 
         private void OnUnhandledException(object sender, Windows.UI.Xaml.UnhandledExceptionEventArgs e)
         {
             LogCrash("UnhandledException [" + e.Message + "]", e.Exception);
-            System.Diagnostics.Debug.WriteLine(">>>>> LUMIALIGHTROOM UNHANDLED >>>>>");
+            System.Diagnostics.Debug.WriteLine(">>>>> MOBILECORE LUMA UNHANDLED >>>>>");
             System.Diagnostics.Debug.WriteLine("MESSAGE: " + e.Message);
             System.Diagnostics.Debug.WriteLine("EXCEPTION: " + (e.Exception != null ? e.Exception.ToString() : "(null)"));
             System.Diagnostics.Debug.WriteLine(">>>>> END >>>>>");
@@ -86,6 +77,7 @@ namespace LumiaLightroom
                 // 延迟到窗口建立后再读取主题，避免激活阶段直接退出。
                 try { Services.ThemeManager.Initialize(); }
                 catch (Exception ex) { LogCrash("ThemeManager.Initialize", ex); }
+                InitializeMobileCoreAsync();
 
                 Frame rootFrame = Window.Current.Content as Frame;
                 if (rootFrame == null)
@@ -109,11 +101,18 @@ namespace LumiaLightroom
             }
         }
 
-        protected override void OnActivated(IActivatedEventArgs args)
+        protected override async void OnActivated(IActivatedEventArgs args)
         {
             base.OnActivated(args);
 
             if (args == null) return;
+
+            var protocol = args as ProtocolActivatedEventArgs;
+            if (protocol != null)
+            {
+                await HandleProtocolActivationAsync(protocol.Uri);
+                return;
+            }
 
             if (args.Kind == ActivationKind.PickFileContinuation)
             {
@@ -121,6 +120,7 @@ namespace LumiaLightroom
                 if (continuation != null)
                 {
                     Views.LibraryPage.ContinueFileOpen(continuation);
+                    Views.PresetPage.ContinueFileOpen(continuation);
                 }
             }
             else if (args.Kind == ActivationKind.PickSaveFileContinuation)
@@ -129,8 +129,87 @@ namespace LumiaLightroom
                 if (continuation != null)
                 {
                     Views.ExportPage.ContinueFileSave(continuation);
+                    Views.PresetPage.ContinueFileSave(continuation);
                 }
             }
+        }
+
+        private async void InitializeMobileCoreAsync()
+        {
+            try
+            {
+                var runtime = Services.Wp81MobileCoreRuntime.Current;
+                await runtime.EnsureInitializedAsync();
+                Views.PresetPage.ShareService = runtime.Social;
+            }
+            catch (Exception error)
+            {
+                // Optional online services must never block local editing.
+                LogCrash("MobileCore.Initialize", error);
+            }
+        }
+
+        private async System.Threading.Tasks.Task HandleProtocolActivationAsync(Uri uri)
+        {
+            try
+            {
+                if (_startupException != null) throw _startupException;
+                Frame rootFrame = EnsureRootFrame();
+                string requestedSection;
+                bool isCallback;
+                if (!LumiaLightroom.MobileCore.LumaSharePolicy.TryGetActivationRoute(uri, out requestedSection, out isCallback))
+                    throw new InvalidOperationException("不是 Luma 注册的深链接。");
+                var runtime = Services.Wp81MobileCoreRuntime.Current;
+                await runtime.EnsureInitializedAsync();
+                Views.PresetPage.ShareService = runtime.Social;
+                if (isCallback)
+                {
+                    if (!runtime.Config.IsEnabled) throw new InvalidOperationException(runtime.Config.DisabledReason);
+                    await runtime.CompleteCallbackAsync(uri);
+                }
+                object parameter = requestedSection;
+                if (!isCallback)
+                {
+                    LumiaLightroom.MobileCore.LumaShareKind kind;
+                    string contentId;
+                    string shareRef;
+                    if (!LumiaLightroom.MobileCore.LumaSharePolicy.TryParseContentDeepLink(uri, out kind, out contentId, out shareRef))
+                        throw new InvalidOperationException("不是 Luma 注册的内容深链接。");
+                    parameter = new LumiaLightroom.MobileCore.LumaContentActivation
+                    {
+                        Kind = kind, ContentId = contentId, ShareRef = shareRef
+                    };
+                }
+                rootFrame.Navigate(typeof(Views.HomePage), parameter);
+                Window.Current.Activate();
+            }
+            catch (Exception error)
+            {
+                LogCrash("ProtocolActivation", error);
+                try
+                {
+                    Frame rootFrame = EnsureRootFrame();
+                    rootFrame.Navigate(typeof(Views.HomePage), "library");
+                    Window.Current.Activate();
+                    await new MessageDialog("协议激活失败：" + error.Message).ShowAsync();
+                }
+                catch (Exception fallbackError)
+                {
+                    LogCrash("ProtocolActivation.Fallback", fallbackError);
+                }
+            }
+        }
+
+        private Frame EnsureRootFrame()
+        {
+            Frame rootFrame = Window.Current.Content as Frame;
+            if (rootFrame == null)
+            {
+                rootFrame = new Frame();
+                rootFrame.NavigationFailed += OnNavigationFailed;
+                Window.Current.Content = rootFrame;
+            }
+            return rootFrame;
         }
 
         private void OnBackPressed(object sender, BackPressedEventArgs e)
@@ -140,6 +219,13 @@ namespace LumiaLightroom
             {
                 Views.EditorPage editor = frame.Content as Views.EditorPage;
                 if (editor != null && editor.HandleBackRequested())
+                {
+                    e.Handled = true;
+                    return;
+                }
+
+                Views.HomePage home = frame.Content as Views.HomePage;
+                if (home != null && home.HandleBackRequested())
                 {
                     e.Handled = true;
                     return;
@@ -172,7 +258,7 @@ namespace LumiaLightroom
             };
             panel.Children.Add(new TextBlock
             {
-                Text = "Lumia Lightroom\n启动失败，错误已记录到 crash.log。\n" +
+                Text = "MobileCore Luma\n启动失败，错误已记录到 crash.log。\n" +
                        (error != null ? error.Message : "未知错误"),
                 Foreground = new SolidColorBrush(Colors.White),
                 TextWrapping = TextWrapping.Wrap,

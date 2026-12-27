@@ -78,40 +78,40 @@
             <AppBarToggleButton x:Name="SourceCameraButton" Label="相机胶卷"
                                 Tag="camera" Click="OnSourceClick">
                 <AppBarToggleButton.Icon>
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE722;"/>
+                    <FontIcon FontFamily="Segoe UI Symbol" Glyph="&#xE722;"/>
                 </AppBarToggleButton.Icon>
             </AppBarToggleButton>
             <AppBarToggleButton x:Name="SourceAllButton" Label="全部图片"
                                 Tag="all" Click="OnSourceClick">
                 <AppBarToggleButton.Icon>
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8B9;"/>
+                    <FontIcon FontFamily="Segoe UI Symbol" Glyph="&#xE8B9;"/>
                 </AppBarToggleButton.Icon>
             </AppBarToggleButton>
             <AppBarButton x:Name="SortButton" Label="最新在前" Click="OnSortClick">
                 <AppBarButton.Icon>
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8CB;"/>
+                    <FontIcon FontFamily="Segoe UI Symbol" Glyph="&#xE8CB;"/>
                 </AppBarButton.Icon>
             </AppBarButton>
             <AppBarSeparator/>
             <AppBarToggleButton x:Name="ViewTilesButton" Label="磁贴" Tag="0" Click="OnViewModeClick">
                 <AppBarToggleButton.Icon>
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE80A;"/>
+                    <FontIcon FontFamily="Segoe UI Symbol" Glyph="&#xE80A;"/>
                 </AppBarToggleButton.Icon>
             </AppBarToggleButton>
             <AppBarToggleButton x:Name="ViewThumbsButton" Label="缩略图" Tag="1" Click="OnViewModeClick">
                 <AppBarToggleButton.Icon>
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8A9;"/>
+                    <FontIcon FontFamily="Segoe UI Symbol" Glyph="&#xE8A9;"/>
                 </AppBarToggleButton.Icon>
             </AppBarToggleButton>
             <AppBarToggleButton x:Name="ViewListButton" Label="列表" Tag="2" Click="OnViewModeClick">
                 <AppBarToggleButton.Icon>
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8FD;"/>
+                    <FontIcon FontFamily="Segoe UI Symbol" Glyph="&#xE8FD;"/>
                 </AppBarToggleButton.Icon>
             </AppBarToggleButton>
             <AppBarSeparator/>
             <AppBarButton Label="导入照片" Click="OnImportClick">
                 <AppBarButton.Icon>
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE898;"/>
+                    <FontIcon FontFamily="Segoe UI Symbol" Glyph="&#xE898;"/>
                 </AppBarButton.Icon>
             </AppBarButton>
         </CommandBar>

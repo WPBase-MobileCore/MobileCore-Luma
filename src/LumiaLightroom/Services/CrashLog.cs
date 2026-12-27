@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Windows.Storage;
 
 namespace LumiaLightroom.Services
@@ -8,18 +9,32 @@ namespace LumiaLightroom.Services
     /// </summary>
     public static class CrashLog
     {
+        private static readonly SemaphoreSlim WriteGate = new SemaphoreSlim(1, 1);
+
         public static async void Write(string tag, Exception ex)
         {
+            bool entered = false;
             try
             {
+                await WriteGate.WaitAsync();
+                entered = true;
                 StorageFile file = await ApplicationData.Current.LocalFolder.CreateFileAsync(
                     "crash.log", CreationCollisionOption.OpenIfExists);
-                string old = await FileIO.ReadTextAsync(file);
-                await FileIO.WriteTextAsync(file,
-                    old + "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] " + tag + ": " +
+                await FileIO.AppendTextAsync(file,
+                    "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] " + tag + ": " +
                     (ex != null ? ex.ToString() : "(null)") + "\r\n\r\n");
             }
-            catch { }
+            catch
+            {
+                // Crash reporting must never cause a second startup failure.
+            }
+            finally
+            {
+                if (entered)
+                {
+                    WriteGate.Release();
+                }
+            }
         }
     }
 }

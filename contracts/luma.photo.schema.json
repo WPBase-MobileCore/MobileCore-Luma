@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:luma:luma.photo.schema",
+  "title": "Luma photo content registration envelope (never image bytes)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "title", "description", "width", "height", "previewUrl", "fullUrl", "sourceApp", "deepLink"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "luma.photo" },
+    "title": {
+      "type": "string", "minLength": 1, "maxLength": 120,
+      "allOf": [{ "$ref": "#/definitions/privacyText" }]
+    },
+    "description": {
+      "type": "string", "maxLength": 1000,
+      "allOf": [{ "$ref": "#/definitions/privacyText" }]
+    },
+    "width": { "type": "integer", "minimum": 1, "maximum": 200000 },
+    "height": { "type": "integer", "minimum": 1, "maximum": 200000 },
+    "previewUrl": { "$ref": "#/definitions/httpsUrl" },
+    "fullUrl": { "$ref": "#/definitions/httpsUrl" },
+    "sourceApp": { "const": "luma" },
+    "deepLink": {
+      "type": "string", "maxLength": 2048,
+      "pattern": "^luma://photo/[A-Za-z0-9_-]{1,128}$"
+    },
+    "preset": { "$ref": "urn:luma:luma.preset.schema" }
+  },
+  "definitions": {
+    "privacyText": {
+      "type": "string",
+      "pattern": "^(?![\\s\\S]*[\\u0000-\\u001f\\u007f])(?![\\s\\S]*(?:://|file:|data:|ms-appx:|ms-appdata:|bearer |password=|passwd=|api_key=|apikey=|access_token=|refresh_token=|secret=|client_secret=))(?![\\s\\S]*\\\\)(?!/|~\\/)(?![A-Za-z]:[\\\\/])[\\s\\S]*$"
+    },
+    "httpsUrl": {
+      "type": "string", "format": "uri", "minLength": 11, "maxLength": 2048,
+      "pattern": "^https://[^/?#@]+(?:[/?#][^\\s]*)?$"
+    }
+  }
+}

@@ -116,7 +116,7 @@ namespace LumiaLightroom.Views
                 var picker = new FileSavePicker
                 {
                     SuggestedStartLocation = PickerLocationId.PicturesLibrary,
-                    SuggestedFileName = baseName + "_LumiaLightroom",
+                    SuggestedFileName = baseName + "_MobileCoreLuma",
                 };
 
                 CanvasBitmapFileFormat format;

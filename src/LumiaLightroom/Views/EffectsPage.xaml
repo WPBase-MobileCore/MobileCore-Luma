@@ -9,7 +9,7 @@
     mc:Ignorable="d"
     d:DesignHeight="900" d:DesignWidth="400">
     <UserControl.Resources>
-        <Style x:Key="EffectSlider" TargetType="Slider" BasedOn="{StaticResource AdjustSliderStyle}">
+        <Style x:Key="EffectSlider" TargetType="controls:TouchSlider" BasedOn="{StaticResource AdjustSliderStyle}">
             <Setter Property="Minimum" Value="0"/>
             <Setter Property="Maximum" Value="100"/>
             <Setter Property="TickFrequency" Value="1"/>

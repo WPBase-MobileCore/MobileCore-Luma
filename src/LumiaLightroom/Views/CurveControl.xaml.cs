@@ -24,7 +24,17 @@ namespace LumiaLightroom.Views
         };
 
         private int _channel;      // 0=RGB 1=R 2=G 3=B
+        private uint _pointerId;
+        private int _pendingIndex = -1;
         private int _dragIndex = -1;
+        private Windows.Foundation.Point _startPoint;
+        private double _startCurveValue;
+        private double _scrollStart;
+        private bool _historyPushed;
+        private bool _routeToScroll;
+        private bool _captured;
+        private ScrollViewer _scrollViewer;
+        private long _editGeneration;
 
         private static Services.PhotoSession Session => Services.PhotoSession.Current;
 
@@ -32,6 +42,7 @@ namespace LumiaLightroom.Views
         {
             InitializeComponent();
             UpdateChannelButtons();
+            Unloaded += OnUnloaded;
         }
 
         private double[] CurrentCurve
@@ -51,6 +62,7 @@ namespace LumiaLightroom.Views
 
         private void OnChannelClick(object sender, RoutedEventArgs e)
         {
+            EndDrag();
             Button b = sender as Button;
             if (b != null && b.Tag != null)
             {
@@ -72,8 +84,12 @@ namespace LumiaLightroom.Views
 
         private void OnResetClick(object sender, RoutedEventArgs e)
         {
+            EndDrag();
             var identity = CurveMath.Identity();
             var curve = CurrentCurve;
+            bool changed = false;
+            for (int i = 0; i < curve.Length; i++) changed |= Math.Abs(curve[i] - identity[i]) > 0.0001;
+            if (changed) Session.PushHistory();
             for (int i = 0; i < curve.Length; i++) curve[i] = identity[i];
             Session.Adjust.NotifyCurveChanged();
             CurveCanvas.Invalidate();
@@ -124,50 +140,138 @@ namespace LumiaLightroom.Views
 
         private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
         {
+            if (_pointerId != 0)
+            {
+                EndDrag();
+                e.Handled = true;
+                return;
+            }
+            if (!e.GetCurrentPoint(CurveCanvas).Properties.IsLeftButtonPressed) return;
             var pt = e.GetCurrentPoint(CurveCanvas).Position;
             float w = (float)CurveCanvas.ActualWidth;
-            if (w <= 0) return;
-            _dragIndex = -1;
+            float h = (float)CurveCanvas.ActualHeight;
+            if (w <= 0 || h <= 0) return;
+            _pendingIndex = -1;
             double best = double.MaxValue;
             for (int i = 0; i < CurveMath.KnotX.Length; i++)
             {
-                double dist = Math.Abs(pt.X - w * CurveMath.KnotX[i]);
-                if (dist < best && dist < w * 0.13)
+                double dx = pt.X - w * CurveMath.KnotX[i];
+                double dy = pt.Y - h * (1 - CurrentCurve[i]);
+                double dist = Math.Sqrt(dx * dx + dy * dy);
+                if (dist < best && dist <= 22)
                 {
                     best = dist;
-                    _dragIndex = i;
+                    _pendingIndex = i;
                 }
             }
-            if (_dragIndex >= 0)
+            if (_pendingIndex >= 0)
             {
-                CurveCanvas.CapturePointer(e.Pointer);
-                ApplyDrag(pt.Y);
+                _pointerId = e.Pointer.PointerId;
+                _startPoint = pt;
+                _startCurveValue = CurrentCurve[_pendingIndex];
+                _editGeneration = Session.EditGeneration;
+                _scrollViewer = FindParentScrollViewer(this);
+                _scrollStart = _scrollViewer?.VerticalOffset ?? 0;
+                _captured = CurveCanvas.CapturePointer(e.Pointer);
+                if (!_captured) EndDrag();
+                e.Handled = true;
             }
         }
 
         private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
         {
-            if (_dragIndex < 0) return;
-            ApplyDrag(e.GetCurrentPoint(CurveCanvas).Position.Y);
+            if (_pointerId == 0 || e.Pointer.PointerId != _pointerId) return;
+            if (_editGeneration != Session.EditGeneration)
+            {
+                EndDrag();
+                return;
+            }
+            var pt = e.GetCurrentPoint(CurveCanvas).Position;
+            if (_dragIndex < 0)
+            {
+                double dx = Math.Abs(pt.X - _startPoint.X);
+                double dy = Math.Abs(pt.Y - _startPoint.Y);
+                if (dx < 8 && dy < 8) return;
+                if (dx > dy * 1.2)
+                {
+                    _routeToScroll = true;
+                }
+                else
+                {
+                    _dragIndex = _pendingIndex;
+                }
+            }
+
+            if (_routeToScroll)
+            {
+                if (_scrollViewer != null)
+                {
+                    double offset = _scrollStart + (_startPoint.Y - pt.Y);
+                    var ignored = _scrollViewer.ChangeView(null, Math.Max(0, offset), null);
+                }
+            }
+            else if (_dragIndex >= 0)
+            {
+                ApplyDrag(pt.Y);
+            }
+            e.Handled = true;
         }
 
         private void OnPointerReleased(object sender, PointerRoutedEventArgs e)
         {
+            if (e.Pointer.PointerId != _pointerId) return;
+            if (_dragIndex >= 0) ApplyDrag(e.GetCurrentPoint(CurveCanvas).Position.Y);
+            EndDrag();
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e) => EndDrag();
+
+        private void EndDrag()
+        {
+            uint pointerId = _pointerId;
+            bool wasCaptured = _captured;
+            _pointerId = 0;
+            _pendingIndex = -1;
             _dragIndex = -1;
+            _routeToScroll = false;
+            _historyPushed = false;
+            _scrollViewer = null;
+            _captured = false;
+            if (wasCaptured && pointerId != 0)
+            {
+                try { CurveCanvas.ReleasePointerCapture(pointerId); } catch { }
+            }
         }
 
         private void ApplyDrag(double screenY)
         {
             double h = CurveCanvas.ActualHeight;
             if (h <= 0 || _dragIndex < 0) return;
-            double y = 1 - screenY / h;
+            double y = _startCurveValue + (_startPoint.Y - screenY) / h;
+            y = Math.Round(y * 100.0) / 100.0;
+            y = y < 0 ? 0 : (y > 1 ? 1 : y);
+            if (Math.Abs(CurrentCurve[_dragIndex] - y) < 0.0001) return;
+            if (!_historyPushed)
+            {
+                Session.PushHistory();
+                _historyPushed = true;
+            }
             CurrentCurve[_dragIndex] = y < 0 ? 0 : (y > 1 ? 1 : y);
             // 通知预览：PropertyChanged("Curves") → PreviewControl 立即 Invalidate
             Session.Adjust.NotifyCurveChanged();
-            // Keep curve edits precise enough for touch while avoiding noisy fractional values.
-            CurrentCurve[_dragIndex] = Math.Round(CurrentCurve[_dragIndex] * 100.0) / 100.0;
             // 曲线小图自己也立刻重画
             CurveCanvas.Invalidate();
+        }
+
+        private static ScrollViewer FindParentScrollViewer(DependencyObject current)
+        {
+            while (current != null)
+            {
+                current = VisualTreeHelper.GetParent(current);
+                var viewer = current as ScrollViewer;
+                if (viewer != null) return viewer;
+            }
+            return null;
         }
     }
 }

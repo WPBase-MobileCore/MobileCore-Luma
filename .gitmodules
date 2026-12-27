@@ -1,0 +1,3 @@
+[submodule "submodules/MobileCore-SDK"]
+	path = submodules/MobileCore-SDK
+	url = https://github.com/WPBase-MobileCore/MobileCore-SDK.git

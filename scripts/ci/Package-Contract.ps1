@@ -1,0 +1,358 @@
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+function Get-LumaContract {
+  param(
+    [Parameter(Mandatory = $true)][ValidateSet('WP81', 'UWP')][string]$Runtime,
+    [Parameter(Mandatory = $true)][string]$RepositoryRoot
+  )
+  $projectRelative = if ($Runtime -eq 'WP81') {
+    'src/LumiaLightroom/LumiaLightroom.csproj'
+  } else {
+    'src/LumiaLightroom.Win10M/LumiaLightroom.Win10M.csproj'
+  }
+  $project = [IO.Path]::GetFullPath((Join-Path $RepositoryRoot $projectRelative))
+  if (-not (Test-Path -LiteralPath $project -PathType Leaf)) { throw "Project not found: $project" }
+  $projectDirectory = Split-Path -Parent $project
+  $manifestPath = Join-Path $projectDirectory 'Package.appxmanifest'
+  [xml]$sourceProject = Get-Content -LiteralPath $project -Raw
+  [xml]$sourceManifest = Get-Content -LiteralPath $manifestPath -Raw
+  $identityNode = @($sourceManifest.GetElementsByTagName('Identity'))
+  if ($identityNode.Count -ne 1) { throw "Expected exactly one source Identity in $manifestPath" }
+  $identityName = [string]$identityNode[0].GetAttribute('Name')
+  $publisher = [string]$identityNode[0].GetAttribute('Publisher')
+  $version = [string]$identityNode[0].GetAttribute('Version')
+  if ($identityName -notin @('LumiaLightroom.WP81', 'LumiaLightroom.Win10M')) {
+    throw "Unexpected package identity '$identityName'"
+  }
+  $expectedIdentity = if ($Runtime -eq 'WP81') { 'LumiaLightroom.WP81' } else { 'LumiaLightroom.Win10M' }
+  if ($identityName -ne $expectedIdentity) { throw "Identity '$identityName' does not match $Runtime contract '$expectedIdentity'" }
+  if ($publisher -cne 'CN=LumiaLightroom') { throw "Unexpected Publisher '$publisher'; do not change package identity to satisfy CI" }
+  if ($version -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw "Invalid package version '$version'" }
+
+  $targetNode = @($sourceProject.GetElementsByTagName('TargetPlatformIdentifier'))
+  if ($targetNode.Count -ne 1) { throw "Expected one TargetPlatformIdentifier in $project" }
+  $targetIdentifier = ([string]$targetNode[0].InnerText).Trim()
+  $targetVersionNode = @($sourceProject.GetElementsByTagName('TargetPlatformVersion'))
+  if ($targetVersionNode.Count -ne 1) { throw "Expected one TargetPlatformVersion in $project" }
+  $targetVersion = ([string]$targetVersionNode[0].InnerText).Trim()
+  if ($Runtime -eq 'WP81') {
+    if ($targetIdentifier -ne 'WindowsPhoneApp' -or $targetVersion -ne '8.1') {
+      throw "WP81 project must target WindowsPhoneApp 8.1, found $targetIdentifier $targetVersion"
+    }
+    $phoneIdentity = @($sourceManifest.GetElementsByTagName('PhoneIdentity'))
+    if ($phoneIdentity.Count -ne 1) { throw 'WP81 PhoneIdentity is missing or ambiguous' }
+    $productId = [string]$phoneIdentity[0].GetAttribute('PhoneProductId')
+    if ($productId -ine 'b7e2a1f3-4c5d-6e7f-8a9b-0c1d2e3f4a5b') {
+      throw "Unexpected WP81 PhoneProductId '$productId'"
+    }
+    $prerequisites = @($sourceManifest.GetElementsByTagName('OSMinVersion'))
+    if ($prerequisites.Count -ne 1 -or ([string]$prerequisites[0].InnerText).Trim() -ne '6.3.1') {
+      throw 'WP81 OSMinVersion must remain 6.3.1'
+    }
+  } else {
+    if ($targetIdentifier -ne 'UAP') { throw "UWP project must target UAP, found $targetIdentifier" }
+    if ($targetVersion -ne '10.0.19041.0') { throw "UWP target SDK must remain 10.0.19041.0, found $targetVersion" }
+    $families = @($sourceManifest.GetElementsByTagName('TargetDeviceFamily'))
+    $windowsFamily = @($families | Where-Object { ([string]$_.GetAttribute('Name')) -eq 'Windows.Universal' })
+    if ($families.Count -ne 1 -or $windowsFamily.Count -ne 1) {
+      throw 'UWP manifest must contain exactly one Windows.Universal TargetDeviceFamily'
+    }
+    if (([string]$windowsFamily[0].GetAttribute('MinVersion')) -ne '10.0.15063.0') {
+      throw 'UWP MinVersion must remain 10.0.15063.0'
+    }
+  }
+
+  $assemblyNodes = @($sourceProject.GetElementsByTagName('AssemblyName'))
+  $assembly = if ($assemblyNodes.Count -gt 0) { ([string]$assemblyNodes[0].InnerText).Trim() } else { [IO.Path]::GetFileNameWithoutExtension($project) }
+  $applicationNodes = @($sourceManifest.GetElementsByTagName('Application'))
+  if ($applicationNodes.Count -ne 1) { throw 'Expected exactly one Application in source manifest' }
+  [pscustomobject]@{
+    Runtime = $Runtime
+    RepositoryRoot = $RepositoryRoot
+    Project = $project
+    ProjectRelative = $projectRelative
+    ProjectDirectory = $projectDirectory
+    ManifestPath = $manifestPath
+    SourceManifest = $sourceManifest
+    SourceProject = $sourceProject
+    Identity = $identityName
+    Publisher = $publisher
+    Version = $version
+    Assembly = $assembly
+    ApplicationId = [string]$applicationNodes[0].GetAttribute('Id')
+    EntryPoint = [string]$applicationNodes[0].GetAttribute('EntryPoint')
+    Executable = [string]$applicationNodes[0].GetAttribute('Executable')
+    TargetIdentifier = $targetIdentifier
+    TargetVersion = $targetVersion
+    RequiredRunnerLabel = if ($Runtime -eq 'WP81') { 'legacy' } else { 'UWP-2017' }
+    TagPrefix = if ($Runtime -eq 'WP81') { 'wp81-v' } else { 'uwp-v' }
+    ExpectedMinimum = if ($Runtime -eq 'WP81') { '6.3.1' } else { '10.0.15063.0' }
+  }
+}
+
+function Get-AppxManifestXml {
+  param([Parameter(Mandatory = $true)][string]$Path)
+  $zip = [IO.Compression.ZipFile]::OpenRead($Path)
+  try {
+    $entry = $zip.GetEntry('AppxManifest.xml')
+    if (-not $entry) { throw "APPX has no AppxManifest.xml: $Path" }
+    $reader = [IO.StreamReader]::new($entry.Open())
+    try { return [xml]$reader.ReadToEnd() } finally { $reader.Dispose() }
+  } finally { $zip.Dispose() }
+}
+
+function Get-ZipEntryPeMachine {
+  param(
+    [Parameter(Mandatory = $true)]$Zip,
+    [Parameter(Mandatory = $true)][string]$EntryName,
+    [Parameter(Mandatory = $true)][ValidateSet('ARM', 'x86')][string]$Architecture
+  )
+  $entry = $Zip.GetEntry($EntryName)
+  if (-not $entry) { throw "Required native runtime entry missing from APPX: $EntryName" }
+  $stream = $entry.Open()
+  try {
+    $header = New-Object byte[] 64
+    $read = 0
+    while ($read -lt $header.Length) {
+      $count = $stream.Read($header, $read, $header.Length - $read)
+      if ($count -eq 0) { throw "Truncated PE header: $EntryName" }
+      $read += $count
+    }
+  } finally { $stream.Dispose() }
+  $peOffset = [BitConverter]::ToInt32($header, 60)
+  if ($peOffset -lt 0 -or $peOffset -gt $entry.Length - 6) { throw "Invalid PE header offset: $EntryName" }
+  $peStream = $entry.Open()
+  try {
+    [void]$peStream.Seek($peOffset, [IO.SeekOrigin]::Begin)
+    $peHeader = New-Object byte[] 6
+    if ($peStream.Read($peHeader, 0, $peHeader.Length) -ne 6) { throw "Truncated PE signature: $EntryName" }
+  } finally { $peStream.Dispose() }
+  if ([Text.Encoding]::ASCII.GetString($peHeader, 0, 4) -ne "PE`0`0") { throw "Native runtime is not PE: $EntryName" }
+  $machine = [BitConverter]::ToUInt16($peHeader, 4)
+  $allowedMachines = if ($Architecture -eq 'x86') { @(0x014c) } else { @(0x01c0, 0x01c4) }
+  if ($machine -notin $allowedMachines) {
+    throw "Native runtime $EntryName has PE machine 0x$($machine.ToString('X4')), incompatible with $Architecture"
+  }
+  return $machine
+}
+
+function Assert-AppxPackage {
+  param(
+    [Parameter(Mandatory = $true)]$Contract,
+    [Parameter(Mandatory = $true)][string]$Path,
+    [Parameter(Mandatory = $true)][ValidateSet('ARM', 'x86')][string]$Architecture,
+    [switch]$IsMain,
+    [switch]$RequireUnsigned
+  )
+  if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "APPX not found: $Path" }
+  if ([IO.Path]::GetExtension($Path) -ine '.appx') { throw "Not an APPX: $Path" }
+  $zip = [IO.Compression.ZipFile]::OpenRead($Path)
+  try {
+    $manifestEntry = $zip.GetEntry('AppxManifest.xml')
+    if (-not $manifestEntry) { throw "APPX has no AppxManifest.xml: $Path" }
+    $reader = [IO.StreamReader]::new($manifestEntry.Open())
+    try { [xml]$manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
+    $identityNodes = @($manifest.GetElementsByTagName('Identity'))
+    if ($identityNodes.Count -ne 1) { throw "Packaged Identity count is not one: $Path" }
+    $identity = $identityNodes[0]
+    $packageArchitecture = [string]$identity.GetAttribute('ProcessorArchitecture')
+    if ($packageArchitecture -ne $Architecture) {
+      throw "Package architecture '$packageArchitecture' does not match expected '$Architecture': $Path"
+    }
+    if ($IsMain -and $RequireUnsigned -and $zip.GetEntry('AppxSignature/AppxSignature.p7x')) {
+      throw "CI produced a signed APPX; unsigned builds are required: $Path"
+    }
+    if ($IsMain) {
+      if (([string]$identity.GetAttribute('Name')) -ne $Contract.Identity) {
+        throw "Package identity mismatch: $Path"
+      }
+      if (([string]$identity.GetAttribute('Publisher')) -cne $Contract.Publisher) {
+        throw "Package Publisher mismatch: $Path"
+      }
+      if (([string]$identity.GetAttribute('Version')) -ne $Contract.Version) {
+        throw "Package version does not match source manifest: $Path"
+      }
+      $applications = @($manifest.GetElementsByTagName('Application'))
+      if ($applications.Count -ne 1) {
+        throw "Expected one packaged Application: $Path"
+      }
+      if (([string]$applications[0].GetAttribute('Id')) -ne $Contract.ApplicationId -or
+          ([string]$applications[0].GetAttribute('EntryPoint')) -ne $Contract.EntryPoint) {
+        throw "Packaged Application Id or EntryPoint changed: $Path"
+      }
+      if ($Contract.Runtime -eq 'WP81') {
+        $phoneIdentity = @($manifest.GetElementsByTagName('PhoneIdentity'))
+        $minimums = @($manifest.GetElementsByTagName('OSMinVersion'))
+        if ($phoneIdentity.Count -ne 1 -or $minimums.Count -ne 1 -or
+            ([string]$minimums[0].InnerText).Trim() -ne '6.3.1') {
+          throw "WP81 PhoneIdentity or OSMinVersion missing/changed: $Path"
+        }
+        $phoneProductId = [string]$phoneIdentity[0].GetAttribute('PhoneProductId')
+        if ($phoneProductId -ine 'b7e2a1f3-4c5d-6e7f-8a9b-0c1d2e3f4a5b') {
+          throw "Packaged PhoneProductId changed: $Path"
+        }
+      } else {
+        $families = @($manifest.GetElementsByTagName('TargetDeviceFamily') |
+          Where-Object { ([string]$_.GetAttribute('Name')) -eq 'Windows.Universal' })
+        if ($families.Count -ne 1 -or ([string]$families[0].GetAttribute('MinVersion')) -ne '10.0.15063.0') {
+          throw "Packaged UWP minimum system must remain 10.0.15063.0: $Path"
+        }
+      }
+      $nativeEntries = @('Microsoft.Graphics.Canvas.dll')
+      if ($Contract.Runtime -eq 'WP81') {
+        $nativeEntries += @('msvcp120_app.dll', 'msvcr120_app.dll', 'vccorlib120_app.dll', 'vcomp120_app.dll')
+      }
+      foreach ($nativeEntry in $nativeEntries) {
+        [void](Get-ZipEntryPeMachine -Zip $zip -EntryName $nativeEntry -Architecture $Architecture)
+      }
+      if ($Contract.Runtime -eq 'UWP') {
+        $packageDependencies = @($manifest.GetElementsByTagName('PackageDependency') |
+          ForEach-Object { ([string]$_.GetAttribute('Name')) })
+        foreach ($requiredNativeRuntime in @('Microsoft.NET.Native.Framework', 'Microsoft.NET.Native.Runtime')) {
+          if (-not ($packageDependencies | Where-Object { $_.StartsWith($requiredNativeRuntime, [StringComparison]::OrdinalIgnoreCase) })) {
+            throw "UWP Release APPX is missing .NET Native dependency '$requiredNativeRuntime': $Path"
+          }
+        }
+      }
+      $expectedExecutable = $Contract.Executable.Replace('$targetnametoken$', $Contract.Assembly)
+      if (-not $zip.GetEntry($expectedExecutable)) { throw "Packaged executable missing: $expectedExecutable" }
+      $peEntry = $zip.GetEntry($expectedExecutable)
+      $stream = $peEntry.Open()
+      try {
+        $header = New-Object byte[] 64
+        $read = 0
+        while ($read -lt $header.Length) {
+          $count = $stream.Read($header, $read, $header.Length - $read)
+          if ($count -eq 0) { throw "Truncated PE header: $expectedExecutable" }
+          $read += $count
+        }
+      } finally { $stream.Dispose() }
+      $peOffset = [BitConverter]::ToInt32($header, 60)
+      if ($peOffset -lt 0 -or $peOffset -gt $peEntry.Length - 6) { throw "Invalid PE header offset: $expectedExecutable" }
+      $peStream = $peEntry.Open()
+      try {
+        [void]$peStream.Seek($peOffset, [IO.SeekOrigin]::Begin)
+        $peHeader = New-Object byte[] 6
+        if ($peStream.Read($peHeader, 0, $peHeader.Length) -ne 6) { throw 'Truncated PE signature' }
+      } finally { $peStream.Dispose() }
+      if ([Text.Encoding]::ASCII.GetString($peHeader, 0, 4) -ne "PE`0`0") { throw "Executable is not PE: $expectedExecutable" }
+      $machine = [BitConverter]::ToUInt16($peHeader, 4)
+      $allowedMachines = if ($Architecture -eq 'x86') { @(0x014c) } else { @(0x01c0, 0x01c4) }
+      if ($machine -notin $allowedMachines) {
+        throw "PE machine 0x$($machine.ToString('X4')) is incompatible with $Architecture: $expectedExecutable"
+      }
+    }
+  } finally { $zip.Dispose() }
+  $hash = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+  [pscustomobject]@{
+    file = [IO.Path]::GetFileName($Path)
+    sha256 = $hash
+    architecture = $packageArchitecture
+    identity = [string]$identity.GetAttribute('Name')
+    publisher = [string]$identity.GetAttribute('Publisher')
+    version = [string]$identity.GetAttribute('Version')
+    main = [bool]$IsMain
+  }
+}
+
+function Assert-AssetsDependencies {
+  param(
+    [Parameter(Mandatory = $true)]$Contract,
+    [Parameter(Mandatory = $true)][ValidateSet('ARM', 'x86')][string]$Architecture,
+    [Parameter(Mandatory = $true)]$Packages
+  )
+  $assetsPath = Join-Path $Contract.ProjectDirectory "obj/$Architecture/Release/project.assets.json"
+  if (-not (Test-Path -LiteralPath $assetsPath -PathType Leaf)) {
+    $assetsPath = Join-Path $Contract.ProjectDirectory 'obj/project.assets.json'
+  }
+  if (-not (Test-Path -LiteralPath $assetsPath -PathType Leaf)) { throw "NuGet assets file not found: $assetsPath" }
+  $assets = Get-Content -LiteralPath $assetsPath -Raw | ConvertFrom-Json
+  $libraries = @($assets.libraries.PSObject.Properties | ForEach-Object { $_.Name })
+  $expectedLibrary = if ($Contract.Runtime -eq 'WP81') { 'Win2D.win81/1.21.0' } else { 'Win2D.uwp/1.20.0' }
+  if ($libraries -inotcontains $expectedLibrary) { throw "Restored assets do not contain $expectedLibrary" }
+  if ($Contract.Runtime -eq 'UWP') {
+    if ($libraries -inotcontains 'Microsoft.NETCore.UniversalWindowsPlatform/6.2.14') {
+      throw 'Restored assets do not contain Microsoft.NETCore.UniversalWindowsPlatform/6.2.14'
+    }
+  }
+  $targets = @($assets.targets.PSObject.Properties | ForEach-Object { $_.Name })
+  if ($targets.Count -eq 0) { throw 'NuGet assets contain no target frameworks' }
+  $requiredDependencyPatterns = [Collections.Generic.List[string]]::new()
+  $runtimeLibraries = @($libraries | Where-Object { $_ -match '^Microsoft\.VCLibs(?:\.Resources)?/' })
+  foreach ($library in $runtimeLibraries) {
+    if ($library -notmatch '^Microsoft\.VCLibs(?:\.Resources)?/([0-9][0-9A-Za-z.\-]*)$') {
+      throw "Unexpected VCLibs library key '$library'"
+    }
+    $requiredDependencyPatterns.Add("Microsoft.VCLibs*_$Architecture.appx")
+  }
+  $dependencyRecords = @()
+  foreach ($package in $Packages) {
+    if ($package.main) { continue }
+    $record = Assert-AppxPackage -Contract $Contract -Path $package.path -Architecture $Architecture
+    $dependencyVersion = [version]::MinValue
+    if (-not [version]::TryParse([string]$record.version, [ref]$dependencyVersion)) {
+      throw "Dependency APPX has invalid Identity.Version '$($record.version)': $($record.file)"
+    }
+    $record | Add-Member -NotePropertyName versionValue -NotePropertyValue $dependencyVersion
+    $dependencyRecords += $record
+  }
+  foreach ($pattern in ($requiredDependencyPatterns | Sort-Object -Unique)) {
+    $matches = @($Packages | Where-Object { -not $_.main -and $_.name -like $pattern })
+    if ($matches.Count -lt 1) { throw "Required dependency APPX pattern '$pattern' did not match any package" }
+  }
+
+  # Every framework declared by the produced main manifest must be satisfied by an
+  # actual sibling APPX. There is deliberately no implicit OS-framework allowlist.
+  $mainPackage = @($Packages | Where-Object { $_.main })
+  if ($mainPackage.Count -ne 1) { throw 'Expected exactly one main package for dependency validation' }
+  $mainManifest = Get-AppxManifestXml -Path $mainPackage[0].path
+  $satisfiedDependencies = @()
+  foreach ($dependency in @($mainManifest.GetElementsByTagName('PackageDependency'))) {
+    $requiredName = [string]$dependency.GetAttribute('Name')
+    $requiredPublisher = [string]$dependency.GetAttribute('Publisher')
+    $requiredVersionText = [string]$dependency.GetAttribute('MinVersion')
+    if ([string]::IsNullOrWhiteSpace($requiredName) -or [string]::IsNullOrWhiteSpace($requiredPublisher)) {
+      throw 'Packaged PackageDependency is missing Name or Publisher'
+    }
+    $requiredVersion = [version]::MinValue
+    if (-not [version]::TryParse($requiredVersionText, [ref]$requiredVersion)) {
+      throw "Invalid dependency MinVersion '$requiredVersionText' for '$requiredName'"
+    }
+    $matches = @($dependencyRecords | Where-Object {
+      $_.identity -ieq $requiredName -and $_.publisher -ieq $requiredPublisher -and $_.versionValue -ge $requiredVersion
+    })
+    if ($matches.Count -eq 0) {
+      throw "PackageDependency '$requiredName' ($requiredPublisher, MinVersion $requiredVersionText) is not satisfied by a produced sibling APPX"
+    }
+    $satisfiedDependencies += [pscustomobject]@{
+      name = $requiredName
+      publisher = $requiredPublisher
+      minimumVersion = $requiredVersionText
+      satisfiedBy = @($matches | ForEach-Object { $_.file })
+      versions = @($matches | ForEach-Object { $_.version })
+    }
+  }
+  return [pscustomobject]@{
+    records = $dependencyRecords
+    requiredPatterns = @($requiredDependencyPatterns | Sort-Object -Unique)
+    satisfiedDependencies = $satisfiedDependencies
+  }
+}
+
+function Get-TagVersion {
+  param(
+    [Parameter(Mandatory = $true)]$Contract,
+    [Parameter(Mandatory = $true)][string]$Tag
+  )
+  $prefix = [regex]::Escape($Contract.TagPrefix)
+  if ($Tag -notmatch "^$prefix(\d+\.\d+\.\d+\.\d+)(?:-([0-9A-Za-z][0-9A-Za-z.-]*))?$") {
+    throw "Tag '$Tag' must use $($Contract.TagPrefix)<package-version> with an optional prerelease suffix"
+  }
+  $version = $Matches[1]
+  if ($version -ne $Contract.Version) {
+    throw "Tag version '$version' does not match source manifest version '$($Contract.Version)'"
+  }
+  [pscustomobject]@{ Version = $version; Prerelease = -not [string]::IsNullOrEmpty($Matches[2]) }
+}

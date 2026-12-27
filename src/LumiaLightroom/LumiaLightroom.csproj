@@ -47,7 +47,6 @@
     <UseVSHostingProcess>false</UseVSHostingProcess>
     <ErrorReport>prompt</ErrorReport>
     <Prefer32Bit>true</Prefer32Bit>
-    <UseDotNetNativeToolchain>true</UseDotNetNativeToolchain>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|ARM'">
     <DebugSymbols>true</DebugSymbols>
@@ -68,7 +67,6 @@
     <PlatformTarget>ARM</PlatformTarget>
     <UseVSHostingProcess>false</UseVSHostingProcess>
     <ErrorReport>prompt</ErrorReport>
-    <UseDotNetNativeToolchain>true</UseDotNetNativeToolchain>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="App.xaml.cs">
@@ -77,7 +75,12 @@
     <Compile Include="Converters\DoubleStringConverter.cs" />
     <Compile Include="Controls\TouchSlider.cs" />
     <Compile Include="Services\ThemeManager.cs" />
+    <Compile Include="MobileCore\Wp81*.cs" />
+    <Compile Include="Services\Wp81*.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Views\AboutPage.xaml.cs">
+      <DependentUpon>AboutPage.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\CurveControl.xaml.cs">
       <DependentUpon>CurveControl.xaml</DependentUpon>
     </Compile>
@@ -105,6 +108,18 @@
     <Compile Include="Views\PreviewControl.xaml.cs">
       <DependentUpon>PreviewControl.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\PresetPage.xaml.cs">
+      <DependentUpon>PresetPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\AccountPage.xaml.cs">
+      <DependentUpon>AccountPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Wp81SharePage.xaml.cs">
+      <DependentUpon>Wp81SharePage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\SharedPhotoPage.xaml.cs">
+      <DependentUpon>SharedPhotoPage.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\WorksPage.xaml.cs">
       <DependentUpon>WorksPage.xaml</DependentUpon>
     </Compile>
@@ -119,6 +134,10 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </ApplicationDefinition>
+    <Page Include="Views\AboutPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Views\CurveControl.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -140,6 +159,22 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\PreviewControl.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\PresetPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\AccountPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Wp81SharePage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\SharedPhotoPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -171,6 +206,7 @@
     <Content Include="Assets\StoreLogo.png" />
     <Content Include="Assets\Wide310x150Logo.png" />
     <Content Include="Properties\Default.rd.xml" />
+    <Content Include="..\..\mobilecore.config.json" Link="mobilecore.config.json" Condition="Exists('..\..\mobilecore.config.json')" />
   </ItemGroup>
   <ItemGroup>
     <!-- System.Numerics is not auto-added by the VS2015 Phone 8.1 targets. -->
@@ -183,6 +219,9 @@
     <Reference Include="Microsoft.Graphics.Canvas" Condition="'$(VisualStudioVersion)' == '14.0'">
       <HintPath>$(NuGetPackageRoot)win2d.win81\1.21.0\bin\Phone\$(Platform)\Microsoft.Graphics.Canvas.winmd</HintPath>
       <Implementation>Microsoft.Graphics.Canvas.dll</Implementation>
+    </Reference>
+    <Reference Include="System.Net.Http">
+      <HintPath>$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\WindowsPhoneApp\v8.1\System.Net.Http.dll</HintPath>
     </Reference>
   </ItemGroup>
   <ItemGroup Condition="'$(Platform)' == 'x86'">
@@ -228,6 +267,9 @@
       <Version>1.21.0</Version>
       <!-- The package's lib/wpa metadata duplicates the architecture-specific winmd injected by its targets. -->
       <IncludeAssets>build;native;contentfiles;analyzers;buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Newtonsoft.Json">
+      <Version>13.0.3</Version>
     </PackageReference>
   </ItemGroup>
   <PropertyGroup Condition=" '$(VisualStudioVersion)' == '' or '$(VisualStudioVersion)' &lt; 14.0 ">

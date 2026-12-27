@@ -47,6 +47,8 @@ phone_crash.log
 # Test results
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
+__pycache__/
+*.pyc
 
 # NuGet
 *.nupkg
@@ -67,6 +69,10 @@ _ReSharper*/
 .claude/
 .agents/
 reasonix.toml
+
+# Local MobileCore registration/secrets
+mobilecore.config.json
+*.secrets.json
 
 # OS
 Thumbs.db

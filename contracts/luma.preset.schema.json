@@ -1,0 +1,103 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:luma:luma.preset.schema",
+  "title": "Luma portable user preset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "id", "name", "description", "favorite", "adjustments", "curves"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "luma.preset" },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "not": { "const": "00000000-0000-0000-0000-000000000000" }
+    },
+    "name": {
+      "type": "string", "minLength": 1, "maxLength": 80,
+      "pattern": "^(?![\\s\\S]*[\\u0000-\\u001f\\u007f])(?![\\s\\S]*(?:://|file:|data:|ms-appx:|ms-appdata:|bearer |password=|passwd=|api_key=|apikey=|access_token=|refresh_token=|secret=|client_secret=))(?![\\s\\S]*\\\\)(?!/|~\\/)(?![A-Za-z]:[\\\\/])[\\s\\S]+$"
+    },
+    "description": {
+      "type": "string", "maxLength": 500,
+      "pattern": "^(?![\\s\\S]*[\\u0000-\\u001f\\u007f])(?![\\s\\S]*(?:://|file:|data:|ms-appx:|ms-appdata:|bearer |password=|passwd=|api_key=|apikey=|access_token=|refresh_token=|secret=|client_secret=))(?![\\s\\S]*\\\\)(?!/|~\\/)(?![A-Za-z]:[\\\\/])[\\s\\S]*$"
+    },
+    "favorite": { "type": "boolean" },
+    "adjustments": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "exposure", "contrast", "highlights", "shadows", "whites", "blacks",
+        "temperature", "tint", "saturation", "vibrance", "hue", "splitHighlights",
+        "splitShadows", "clarity", "sharpness", "grain", "fade", "rotationSteps",
+        "cropLeft", "cropTop", "cropRight", "cropBottom", "blurMode", "blurStrength",
+        "focusRadius", "focusX", "focusY", "mosaic", "vignette"
+      ],
+      "properties": {
+        "exposure": { "$ref": "#/definitions/balance" },
+        "contrast": { "$ref": "#/definitions/balance" },
+        "highlights": { "$ref": "#/definitions/balance" },
+        "shadows": { "$ref": "#/definitions/balance" },
+        "whites": { "$ref": "#/definitions/balance" },
+        "blacks": { "$ref": "#/definitions/balance" },
+        "temperature": { "$ref": "#/definitions/balance" },
+        "tint": { "$ref": "#/definitions/balance" },
+        "saturation": { "$ref": "#/definitions/balance" },
+        "vibrance": { "$ref": "#/definitions/balance" },
+        "hue": { "$ref": "#/definitions/balance" },
+        "splitHighlights": { "$ref": "#/definitions/balance" },
+        "splitShadows": { "$ref": "#/definitions/balance" },
+        "clarity": { "$ref": "#/definitions/balance" },
+        "sharpness": { "$ref": "#/definitions/balance" },
+        "grain": { "$ref": "#/definitions/strength" },
+        "fade": { "$ref": "#/definitions/strength" },
+        "rotationSteps": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "cropLeft": { "$ref": "#/definitions/crop" },
+        "cropTop": { "$ref": "#/definitions/crop" },
+        "cropRight": { "$ref": "#/definitions/crop" },
+        "cropBottom": { "$ref": "#/definitions/crop" },
+        "blurMode": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "blurStrength": { "$ref": "#/definitions/strength" },
+        "focusRadius": { "type": "number", "minimum": 5, "maximum": 90 },
+        "focusX": { "$ref": "#/definitions/unitInterval" },
+        "focusY": { "$ref": "#/definitions/unitInterval" },
+        "mosaic": { "$ref": "#/definitions/strength" },
+        "vignette": { "$ref": "#/definitions/strength" }
+      }
+    },
+    "curves": {
+      "type": "object", "additionalProperties": false,
+      "required": ["master", "red", "green", "blue"],
+      "properties": {
+        "master": { "$ref": "#/definitions/curve" },
+        "red": { "$ref": "#/definitions/curve" },
+        "green": { "$ref": "#/definitions/curve" },
+        "blue": { "$ref": "#/definitions/curve" }
+      }
+    }
+  },
+  "definitions": {
+    "balance": { "type": "number", "minimum": -100, "maximum": 100 },
+    "strength": { "type": "number", "minimum": 0, "maximum": 100 },
+    "crop": { "type": "number", "minimum": 0, "maximum": 0.9 },
+    "unitInterval": { "type": "number", "minimum": 0, "maximum": 1 },
+    "curve": {
+      "type": "object", "additionalProperties": false,
+      "required": ["points"],
+      "properties": {
+        "points": {
+          "type": "array", "minItems": 5, "maxItems": 5,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["x", "y"],
+            "properties": {
+              "x": {
+                "type": "number", "minimum": 0, "maximum": 1,
+                "enum": [0, 0.25, 0.5, 0.75, 1]
+              },
+              "y": { "$ref": "#/definitions/unitInterval" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

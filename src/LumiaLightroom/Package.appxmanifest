@@ -10,8 +10,8 @@
   <mp:PhoneIdentity PhoneProductId="b7e2a1f3-4c5d-6e7f-8a9b-0c1d2e3f4a5b" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
 
   <Properties>
-    <DisplayName>Lumia Lightroom</DisplayName>
-    <PublisherDisplayName>LumiaLightroom</PublisherDisplayName>
+    <DisplayName>MobileCore Luma</DisplayName>
+    <PublisherDisplayName>MobileCore</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 
@@ -27,8 +27,8 @@
   <Applications>
     <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="LumiaLightroom.App">
       <m3:VisualElements
-        DisplayName="Lumia Lightroom"
-        Description="Lightroom 风格的修图工具，支持调色、风格预设、虚化与贴纸"
+        DisplayName="MobileCore Luma"
+        Description="MobileCore Luma：离线优先的照片编辑器，支持调色、曲线、预设、虚化与分享"
         ForegroundText="light"
         BackgroundColor="#1E1E1E"
         Square150x150Logo="Assets\Square150x150Logo.png"
@@ -38,10 +38,16 @@
           Wide310x150Logo="Assets\Wide310x150Logo.png" />
         <m3:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#1E1E1E" />
       </m3:VisualElements>
+      <Extensions>
+        <Extension Category="windows.protocol">
+          <Protocol Name="luma" />
+        </Extension>
+      </Extensions>
     </Application>
   </Applications>
 
   <Capabilities>
     <Capability Name="picturesLibrary" />
+    <Capability Name="internetClient" />
   </Capabilities>
 </Package>
