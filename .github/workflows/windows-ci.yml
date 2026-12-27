@@ -139,6 +139,21 @@ jobs:
           restore-keys: |
             nuget-${{ runner.os }}-${{ matrix.target }}-${{ matrix.arch }}-
 
+      - name: Parse CI PowerShell scripts
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($path in Get-ChildItem ./scripts/ci/*.ps1) {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($path.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors) {
+              $failed = $true
+              $errors | ForEach-Object { Write-Error "$($path.Name):$($_.Extent.StartLineNumber): $($_.Message)" }
+            }
+          }
+          if ($failed) { exit 1 }
+
       - name: Detect toolchain, restore, build and verify unsigned APPX
         id: build
         shell: pwsh
