@@ -47,7 +47,9 @@ function Find-MSBuild {
       if ($path -match '\\Bin\\MSBuild\.exe$') { $candidates.Add($path) }
     }
   }
-  $candidates.Add((Join-Path ${env:ProgramFiles(x86)} 'MSBuild\14.0\Bin\MSBuild.exe'))
+  if (-not $RequiredVersion -or $RequiredVersion -eq '14.0') {
+    $candidates.Add((Join-Path ${env:ProgramFiles(x86)} 'MSBuild\14.0\Bin\MSBuild.exe'))
+  }
   foreach ($candidate in ($candidates | Sort-Object -Unique)) {
     if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
   }
@@ -70,7 +72,11 @@ if ($Runtime -eq 'WP81') {
   # NuGet 8 generates PackageReference restore targets that MSBuild 14 cannot
   # evaluate. Use the latest MSBuild for restore while pointing WindowsXaml at
   # the installed VS2015/Phone 8.1 targets.
-  $restoreMsbuild = Find-MSBuild
+  $restoreMsbuild = $null
+  foreach ($version in @('17.0', '16.0', '15.0')) {
+    try { $restoreMsbuild = Find-MSBuild -RequiredVersion $version; break } catch {}
+  }
+  if (-not $restoreMsbuild) { throw 'WP81 PackageReference restore requires Visual Studio 2017 or newer MSBuild.' }
 }
 $nuget = Find-NuGet
 
