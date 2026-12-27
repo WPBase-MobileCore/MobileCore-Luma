@@ -73,7 +73,8 @@
 - 第八次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52090501271 进入 C# 编译，报告 WP8.1 WinRT 项目不支持 Silverlight `System.Security.Cryptography` / `Microsoft.Phone` 引用；已改为 WinRT 加密与 activation continuation API。
 - 第九次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52093422256 进一步报告 pointer capture、存储流、分享委托、更新 API 和协议重载差异；已按 WP8.1 WinRT 表面逐项修正。
 - 第十次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52096782282 进入 C# 编译，因 `PresetPage` 条件编译括号不平衡而停止；已修复，并改用 Newtonsoft.Json 12.0.3 的 WP81 portable 程序集。
-- 第十一次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52100640053 正在运行；未完成前不宣称 WP8.1 APPX 已生成。
+- 第十一次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52100640053 进入 C# 编译，暴露 Newtonsoft portable 路径写错及 `IJsonValue`、未赋值局部变量、`MessageDialog.Closed` 差异；已修复。
+- 第十二次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52103706241 正在运行；未完成前不宣称 WP8.1 APPX 已生成。
 
 ## Release 尝试结果
 
