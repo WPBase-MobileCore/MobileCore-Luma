@@ -1,10 +1,6 @@
 using System;
 using LumiaLightroom.Services;
-#if WINDOWS_PHONE_APP
 using Windows.UI.Input;
-#else
-using Windows.Devices.Input;
-#endif
 using Windows.Foundation;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;

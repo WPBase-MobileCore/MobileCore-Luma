@@ -34,10 +34,8 @@ namespace LumiaLightroom.Views
         private bool _busy;
         private CancellationTokenSource _socialCancellation;
         private DataTransferManager _shareManager;
-#if WINDOWS_PHONE_APP
         private TypedEventHandler<DataTransferManager, DataRequestedEventArgs> _shareHandler;
         private static readonly Windows.Storage.Streams.UnicodeEncoding FileEncoding = Windows.Storage.Streams.UnicodeEncoding.Utf8;
-#endif
 
         /// <summary>
         /// Optional host-provided service. UWP uses MobileCoreRuntime.Social when null;
