@@ -19,7 +19,7 @@
                 <Button x:Name="UndoButton" Click="OnUndoClick"
                         Background="#CC202020" Foreground="White"
                         Padding="10,5" MinWidth="0" Margin="0,6,0,0">
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7A7;" FontSize="15"/>
+                    <FontIcon FontFamily="Segoe UI Symbol" Glyph="&#xE7A7;" FontSize="15"/>
                 </Button>
             </StackPanel>
 

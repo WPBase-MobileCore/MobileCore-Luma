@@ -167,7 +167,20 @@ namespace LumiaLightroom
                     if (!runtime.Config.IsEnabled) throw new InvalidOperationException(runtime.Config.DisabledReason);
                     await runtime.CompleteCallbackAsync(uri);
                 }
-                rootFrame.Navigate(typeof(Views.HomePage), requestedSection);
+                object parameter = requestedSection;
+                if (!isCallback)
+                {
+                    LumiaLightroom.MobileCore.LumaShareKind kind;
+                    string contentId;
+                    string shareRef;
+                    if (!LumiaLightroom.MobileCore.LumaSharePolicy.TryParseContentDeepLink(uri, out kind, out contentId, out shareRef))
+                        throw new InvalidOperationException("不是 Luma 注册的内容深链接。");
+                    parameter = new LumiaLightroom.MobileCore.LumaContentActivation
+                    {
+                        Kind = kind, ContentId = contentId, ShareRef = shareRef
+                    };
+                }
+                rootFrame.Navigate(typeof(Views.HomePage), parameter);
                 Window.Current.Activate();
             }
             catch (Exception error)

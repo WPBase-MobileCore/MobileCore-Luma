@@ -169,18 +169,28 @@ namespace LumiaLightroom.Views
                 var draft = await _runtime.Social.CreateConfirmedDraftAsync(_preview, true, _cancellation.Token);
                 ShareEnvelope envelope;
                 if (!ShareEnvelope.TryParse(draft.ShareEnvelopeJson, out envelope))
-                    throw new InvalidOperationException("服务端分享 envelope 校验失败。");
+                {
+                    StatusText.Text = "分享草稿 " + draft.ShareRef + " 已创建，但分享 envelope 无效，无法打开系统分享面板。";
+                    return;
+                }
+                try
+                {
+                    _shareManager = DataTransferManager.GetForCurrentView();
+                    if (_shareHandler != null) _shareManager.DataRequested -= _shareHandler;
+                    _shareHandler = (s, args) => args.Request.Data = MegaSystemShare.CreatePackage(envelope);
+                    _shareManager.DataRequested += _shareHandler;
+                    _shareManager.ShowShareUI();
+                    StatusText.Text = "已创建 Social 草稿 " + draft.ShareRef + "；系统分享面板已打开。没有自动发布。";
+                }
+                catch (Exception shareError)
+                {
+                    StatusText.Text = "分享草稿 " + draft.ShareRef + " 已创建，但系统分享面板打开失败：" + shareError.Message;
+                }
                 _preview = null;
                 ShareButton.IsEnabled = false;
                 ConfirmBox.IsChecked = false;
                 PreviewPanel.Visibility = Visibility.Collapsed;
-                _shareManager = DataTransferManager.GetForCurrentView();
-                if (_shareHandler != null) _shareManager.DataRequested -= _shareHandler;
-                _shareHandler = (s, args) =>
-                    args.Request.Data = MegaSystemShare.CreatePackage(envelope);
-                _shareManager.DataRequested += _shareHandler;
-                _shareManager.ShowShareUI();
-                StatusText.Text = "已创建 Social 草稿；系统分享面板已打开。没有自动发布。";
+                if (!string.IsNullOrWhiteSpace(draft.Warning)) StatusText.Text += Environment.NewLine + draft.Warning;
             }
             catch (Exception error) { await ShowErrorAsync(error); }
             finally { SetBusy(false); }

@@ -13,6 +13,7 @@
 ### 启动与稳定性
 
 - 修复 UWP 在 Windows 10 Mobile 15254 上因 `Control.CornerRadius` 不支持而导致的 App 资源解析失败。
+- 修复 WP8.1 首页 `FavoriteStar`/`Share` 符号枚举导致的 XAML 编译/导航阻断；UWP 最低 15063 同样避免使用 16299 才加入的 `Share`。
 - 将 UWP 异常订阅和诊断日志初始化移到 `InitializeComponent` 之前。
 - 崩溃日志改为串行追加；主题、图库和在线服务失败不再阻断首页。
 - 移除 WP8.1 Runtime 项目中不适用的 .NET Native Release 标记。
@@ -32,6 +33,8 @@
 - 新增 `luma.photo` / `luma.preset` JSON Schema 和 DynamicCardProtocol v2 契约。
 - 新增 MobileCore 共享服务接口、UWP SDK 集成和 Social 分享代码；在线能力受独立 App ID / 回调注册配置保护。
 - SDK 契约修复：`allowed_actions` 对象/字符串兼容、模板 schema 引用、canonical 2.1 严格校验。
+- 修正 WP8.1 系统分享：使用 WP8.1 Runtime 支持的 `DataTransferManager.ShowShareUI()`，不再错误地放弃分享面板。
+- 新增 `share_ref` 内容解析 share 与跨设备预设导入/成品图片解析页面。
 
 ### 工程与交付
 

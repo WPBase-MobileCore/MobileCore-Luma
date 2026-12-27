@@ -47,7 +47,7 @@
                         </ListViewItem>
                         <ListViewItem Tag="presets" Padding="12,12">
                             <StackPanel Orientation="Horizontal">
-                                <SymbolIcon Symbol="FavoriteStar" Width="24"/>
+                                <SymbolIcon Symbol="Favorite" Width="24"/>
                                 <TextBlock Text="预设" Margin="16,0,0,0"
                                            VerticalAlignment="Center" FontSize="14"/>
                             </StackPanel>
@@ -68,7 +68,7 @@
                         </ListViewItem>
                         <ListViewItem Tag="share" Padding="12,12">
                             <StackPanel Orientation="Horizontal">
-                                <SymbolIcon Symbol="Share" Width="24"/>
+                                <SymbolIcon Symbol="Sync" Width="24"/>
                                 <TextBlock Text="分享到 Social" Margin="16,0,0,0"
                                            VerticalAlignment="Center" FontSize="14"/>
                             </StackPanel>

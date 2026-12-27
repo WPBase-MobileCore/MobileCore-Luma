@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Windows.ApplicationModel.DataTransfer;
 using LumiaLightroom.MobileCore;
 using LumiaLightroom.Models;
 using LumiaLightroom.Services;
@@ -22,13 +23,20 @@ namespace LumiaLightroom.Views
         private CancellationTokenSource _cancellation;
         private LumaRenderedPhoto _renderedPhoto;
         private LumaPreparedShare _preview;
+        private DataTransferManager _shareManager;
+        private EventHandler<DataRequestedEventArgs> _shareHandler;
         private bool _busy;
 
         public Wp81SharePage()
         {
             InitializeComponent();
             Loaded += async (sender, args) => await InitializeAsync();
-            Unloaded += (sender, args) => { if (_cancellation != null) _cancellation.Cancel(); };
+            Unloaded += (sender, args) =>
+            {
+                if (_cancellation != null) _cancellation.Cancel();
+                if (_shareManager != null && _shareHandler != null)
+                    _shareManager.DataRequested -= _shareHandler;
+            };
             TitleBox.TextChanged += OnInputChanged;
             DescriptionBox.TextChanged += OnInputChanged;
             PresetBox.SelectionChanged += OnInputChanged;
@@ -144,11 +152,27 @@ namespace LumiaLightroom.Views
                 var draft = await _runtime.Social.CreateConfirmedDraftAsync(_preview, true, _cancellation.Token);
                 ShareEnvelope envelope;
                 if (!ShareEnvelope.TryParse(draft.ShareEnvelopeJson, out envelope))
-                    throw new InvalidOperationException("服务返回的分享 envelope 校验失败。");
+                {
+                    StatusText.Text = "分享草稿 " + draft.ShareRef + " 已创建，但分享 envelope 无效，无法打开系统分享面板。";
+                    return;
+                }
+                try
+                {
+                    if (_shareManager != null && _shareHandler != null)
+                        _shareManager.DataRequested -= _shareHandler;
+                    _shareManager = DataTransferManager.GetForCurrentView();
+                    _shareHandler = (s, args) => args.Request.Data = MegaSystemShare.CreatePackage(envelope);
+                    _shareManager.DataRequested += _shareHandler;
+                    _shareManager.ShowShareUI();
+                    StatusText.Text = "已创建 Social 分享草稿 " + draft.ShareRef + "，系统分享面板已打开；不会自动发布。";
+                }
+                catch (Exception shareError)
+                {
+                    StatusText.Text = "分享草稿 " + draft.ShareRef + " 已创建，但系统分享面板打开失败：" + shareError.Message;
+                }
                 _preview = null;
                 PreviewPanel.Visibility = Visibility.Collapsed;
-                StatusText.Text = "已创建 Social 分享草稿 " + draft.ShareRef +
-                    "。WP8.1 无系统分享面板，请记录 share_ref 并在 MobileCore Social 中完成发布。";
+                if (!string.IsNullOrWhiteSpace(draft.Warning)) StatusText.Text += Environment.NewLine + draft.Warning;
             }
             catch (Exception error) { await ShowErrorAsync(error); }
             finally { SetBusy(false); }

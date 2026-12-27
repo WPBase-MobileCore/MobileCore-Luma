@@ -36,6 +36,8 @@ MobileCore Luma 是面向 **Windows Phone 8.1 Runtime AppX** 与 **Windows 10 Mo
 本分支修复了以下可定位问题：
 
 - UWP 全局按钮样式使用 `Control.CornerRadius`，该 API 自 Windows 10 17763 才存在，会导致 W10M 最终版 15254 在 App 资源解析阶段失败。现改用 `Border.CornerRadius` 模板。
+- WP8.1 首页新增导航使用了 `FavoriteStar`（枚举不存在）和 `Share`（SDK 16299 才加入），会在 WP8.1 XAML 编译/首页解析时阻断启动；现改为 `Favorite` 和 `Sync`。这是静态可确认的根因，仍需真机复验。
+- WP8.1 导航按钮字体从 Windows 10 的 `Segoe MDL2 Assets` 改为 WP8.1 可用的 `Segoe UI Symbol`，避免缺字。
 - UWP 在 `InitializeComponent` 前订阅异常和诊断日志；主题、缓存、图库和在线服务失败不会阻断首页。
 - 崩溃日志串行追加，避免并发写丢失。
 - WP8.1 项目移除不适用的 .NET Native Release 标记。
@@ -76,8 +78,10 @@ MobileCore Luma 是面向 **Windows Phone 8.1 Runtime AppX** 与 **Windows 10 Mo
 - WP8.1 不能直接引用 UAP SDK；必须使用兼容协议适配器，不能借用其他应用身份。
 - 最小 OAuth scopes 为 `profile.read`、`content.share`、`offline_access`。
 - 照片和预设卡片使用 DynamicCardProtocol v2、服务端 `share_ref` 和用户确认后的 Social 草稿流程。
+- 确认后创建 `system/public` 内容解析 share，并把 `share_ref` 写入 Luma 深链；接收端可跨设备导入预设或打开成品图片。
 - 图片通过正式媒体上传服务处理，不把完整图片 Base64 放入卡片 JSON。
 - 分享图片通过重新渲染和 JPEG 编码移除敏感 EXIF，尤其是 GPS；本分支未实现元数据保留选项，未来若提供必须显式 opt-in。
+- WP8.1 Runtime 通过 `DataTransferManager.ShowShareUI()` 打开系统分享面板；该 API 不是 UWP 专属。
 
 **注册阻塞：** 仓库中没有 Luma 已分配的独立 App ID、回调 URI 或协议 URI。请勿猜测或复用其他第一方应用身份。配置示例和注册清单见 [`mobilecore.config.example.json`](mobilecore.config.example.json) 与 [`contracts/luma-app-registration.json`](contracts/luma-app-registration.json)。在维护者完成开发者平台注册前，在线账户 / 分享必须保持明确的未配置状态，本地功能继续可用。
 

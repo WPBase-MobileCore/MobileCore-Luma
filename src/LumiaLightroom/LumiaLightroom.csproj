@@ -117,6 +117,9 @@
     <Compile Include="Views\Wp81SharePage.xaml.cs">
       <DependentUpon>Wp81SharePage.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\SharedPhotoPage.xaml.cs">
+      <DependentUpon>SharedPhotoPage.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\WorksPage.xaml.cs">
       <DependentUpon>WorksPage.xaml</DependentUpon>
     </Compile>
@@ -168,6 +171,10 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\Wp81SharePage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\SharedPhotoPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>

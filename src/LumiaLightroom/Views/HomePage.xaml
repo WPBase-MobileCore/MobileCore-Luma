@@ -41,7 +41,7 @@
                 </ListViewItem>
                 <ListViewItem Tag="presets" Padding="12,12">
                     <StackPanel Orientation="Horizontal">
-                        <SymbolIcon Symbol="FavoriteStar" Width="24"/>
+                        <SymbolIcon Symbol="Favorite" Width="24"/>
                         <TextBlock Text="预设" Margin="16,0,0,0"
                                    VerticalAlignment="Center" FontSize="14"/>
                     </StackPanel>
@@ -62,7 +62,7 @@
                 </ListViewItem>
                 <ListViewItem Tag="share" Padding="12,12">
                     <StackPanel Orientation="Horizontal">
-                        <SymbolIcon Symbol="Share" Width="24"/>
+                        <SymbolIcon Symbol="Sync" Width="24"/>
                         <TextBlock Text="分享到 Social" Margin="16,0,0,0"
                                    VerticalAlignment="Center" FontSize="14"/>
                     </StackPanel>
@@ -86,7 +86,7 @@
                         Width="52" Height="52"
                         Background="Transparent" BorderThickness="0"
                         Padding="14" ToolTipService.ToolTip="导航菜单">
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE700;"/>
+                        <FontIcon FontFamily="Segoe UI Symbol" Glyph="&#xE700;"/>
                 </Button>
                 <TextBlock x:Name="ShellTitle" Grid.Column="1" Text="MobileCore Luma"
                            Margin="4,0,0,0"

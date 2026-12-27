@@ -70,19 +70,57 @@ def validate_integration_contract() -> None:
         check(include in uwp_project, f"UWP project missing integration entry: {include}")
     for include in (
         r"MobileCore\Wp81*.cs", r"Services\Wp81*.cs", r"Views\AccountPage.xaml",
-        r"Views\Wp81SharePage.xaml", r"mobilecore.config.json", "Newtonsoft.Json",
+        r"Views\Wp81SharePage.xaml", r"Views\SharedPhotoPage.xaml", r"mobilecore.config.json", "Newtonsoft.Json",
     ):
         check(include in wp_project, f"WP81 project missing integration entry: {include}")
     for client in (WP, UWP):
         home = (client / "Views" / "HomePage.xaml").read_text(encoding="utf-8")
         check('Tag="account"' in home and 'Tag="share"' in home,
               f"{client.name}: account/share navigation missing")
+        check('Symbol="FavoriteStar"' not in home and 'Symbol="Share"' not in home,
+              f"{client.name}: SymbolIcon uses values unavailable on the minimum OS")
+        if client == WP:
+            for path in (WP / "Views").glob("*.xaml"):
+                check('FontFamily="Segoe MDL2 Assets"' not in path.read_text(encoding="utf-8"),
+                      f"WP81 must use Segoe UI Symbol rather than the Windows 10 icon font: {path.name}")
         app = (client / "App.xaml.cs").read_text(encoding="utf-8")
         check("LumaSharePolicy.TryGetActivationRoute" in app,
               f"{client.name}: protocol activation must use the strict route allowlist")
     policy = (WP / "MobileCore" / "LumaSharePolicy.cs").read_text(encoding="utf-8")
-    for token in ("TryGetActivationRoute", "Guid.TryParseExact", "uri.Query.Length != 0", "id == Guid.Empty"):
+    for token in ("TryGetActivationRoute", "Guid.TryParseExact", "uri.Query.Length == 0", "id == Guid.Empty"):
         check(token in policy, f"Activation route policy missing: {token}")
+    for token in ("TryParseContentDeepLink", "share_ref=", "ShareRefPattern"):
+        check(token in policy, f"Cross-device deep-link policy missing: {token}")
+    check((WP / "MobileCore" / "Wp81MegaSystemShare.cs").is_file(), "WP8.1 system-share projection is missing")
+    for name in ("PresetPage.xaml.cs", "Wp81SharePage.xaml.cs"):
+        text = (WP / "Views" / name).read_text(encoding="utf-8")
+        for token in ("DataTransferManager.GetForCurrentView", "ShowShareUI", "MegaSystemShare.CreatePackage"):
+            check(token in text, f"WP8.1 share surface {name} missing {token}")
+    check(r"Views\SharedPhotoPage.xaml" in uwp_project, "UWP project must link the shared photo resolver page")
+    interface = (WP / "MobileCore" / "ILumaSocialService.cs").read_text(encoding="utf-8")
+    check("ResolveSharedContentAsync" in interface, "Social interface missing cross-device resolver")
+    check("public string Warning" in interface, "Share draft must expose partial-success warnings")
+    for service in (WP / "Services" / "Wp81SocialService.cs", UWP / "Services" / "UwpSocialService.cs"):
+        text = service.read_text(encoding="utf-8")
+        for token in ("ResolveSharedContentAsync", "Channel = \"system\"", "Audience = \"public\"",
+                      "TryBuildDeepLink", "SameCanonicalContent", "DateParseHandling = DateParseHandling.None",
+                      "Warning = warning"):
+            check(token in text, f"{service.name}: resolver/share contract missing {token}")
+    wp_social = (WP / "Services" / "Wp81SocialService.cs").read_text(encoding="utf-8")
+    start = wp_social.index("public async Task<LumaResolvedContent> ResolveSharedContentAsync")
+    brace = wp_social.index("{", start)
+    depth = 0
+    end = brace
+    for index in range(brace, len(wp_social)):
+        if wp_social[index] == "{": depth += 1
+        elif wp_social[index] == "}":
+            depth -= 1
+            if depth == 0:
+                end = index + 1
+                break
+    resolver_body = wp_social[brace:end]
+    for write_call in ("CreateShareAsync", "RegisterContentAsync", "PublishDynamicCardShareAsync", "RevokeShareAsync"):
+        check(write_call not in resolver_body, f"WP81 resolver must be read-only; found {write_call}")
 
 
 def validate_xaml() -> None:

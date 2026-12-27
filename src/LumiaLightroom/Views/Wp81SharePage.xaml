@@ -32,7 +32,7 @@
                             HorizontalAlignment="Stretch" Margin="0,12,0,0" />
                     <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" FontSize="12"
                                Foreground="{StaticResource TextSecondaryBrush}"
-                               Text="WP8.1 没有 UWP 系统分享面板；确认后只创建服务端 share_ref 草稿，不自动发布。" />
+                               Text="确认后创建服务端 share_ref 草稿并打开 WP8.1 系统分享面板；不会自动发布。" />
                 </StackPanel>
             </Border>
         </StackPanel>

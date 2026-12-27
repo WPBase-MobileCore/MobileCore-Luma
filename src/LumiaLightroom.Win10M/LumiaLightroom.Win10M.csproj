@@ -90,6 +90,10 @@
     </Compile>
     <Compile Include="Views\AccountPage.xaml.cs"><DependentUpon>AccountPage.xaml</DependentUpon></Compile>
     <Compile Include="Views\SharePage.xaml.cs"><DependentUpon>SharePage.xaml</DependentUpon></Compile>
+    <Compile Include="..\LumiaLightroom\Views\SharedPhotoPage.xaml.cs">
+      <Link>Views\SharedPhotoPage.xaml.cs</Link>
+      <DependentUpon>SharedPhotoPage.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\CurveControl.xaml.cs"><DependentUpon>CurveControl.xaml</DependentUpon></Compile>
     <Compile Include="Views\EditorPage.xaml.cs"><DependentUpon>EditorPage.xaml</DependentUpon></Compile>
     <Compile Include="Views\EditPage.xaml.cs"><DependentUpon>EditPage.xaml</DependentUpon></Compile>
@@ -119,6 +123,11 @@
     </Page>
     <Page Include="Views\AccountPage.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\SharePage.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
+    <Page Include="..\LumiaLightroom\Views\SharedPhotoPage.xaml">
+      <Link>Views\SharedPhotoPage.xaml</Link>
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Views\CurveControl.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\EditorPage.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\EditPage.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>

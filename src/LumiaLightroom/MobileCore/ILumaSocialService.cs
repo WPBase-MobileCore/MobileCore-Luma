@@ -19,7 +19,7 @@ namespace LumiaLightroom.MobileCore
         /// <summary>For presets this is the validated PresetCodec JSON; never a local path.</summary>
         public string DetailsJson { get; set; }
         public string Message { get; set; }
-        /// <summary>UWP photo upload input; null for preset shares. Never persisted in the card.</summary>
+        /// <summary>Portable photo upload input; null for preset shares. Never persisted in the card.</summary>
         public LumaMediaSource PhotoSource { get; set; }
         /// <summary>Optional rendered preset preview; never a raw camera original.</summary>
         public LumaMediaSource PreviewSource { get; set; }
@@ -40,6 +40,7 @@ namespace LumiaLightroom.MobileCore
         public string ShareRef { get; set; }
         public string ShareEnvelopeJson { get; set; }
         public string WireCard { get; set; }
+        public string Warning { get; set; }
     }
 
     public interface ILumaSocialService
@@ -50,5 +51,7 @@ namespace LumiaLightroom.MobileCore
         /// <summary>Creates only a Social draft. Must be called from the explicit confirmation handler.</summary>
         Task<LumaShareDraft> CreateConfirmedDraftAsync(LumaPreparedShare preview, bool userConfirmed,
             CancellationToken cancellationToken);
+
+        Task<LumaResolvedContent> ResolveSharedContentAsync(string shareRef, CancellationToken cancellationToken);
     }
 }

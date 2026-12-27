@@ -27,6 +27,25 @@ namespace LumiaLightroom.Views
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
+            var contentActivation = e.Parameter as LumiaLightroom.MobileCore.LumaContentActivation;
+            if (contentActivation != null)
+            {
+                LumiaLightroom.Services.ContentActivation.Set(contentActivation);
+                if (contentActivation.Kind == LumiaLightroom.MobileCore.LumaShareKind.Preset)
+                {
+                    _selectedSection = null;
+                    OpenUserPresets();
+                }
+                else
+                {
+                    _selectedSection = null;
+                    _syncingSectionSelection = true;
+                    try { SectionList.SelectedItem = null; }
+                    finally { _syncingSectionSelection = false; }
+                    ContentFrame.Navigate(typeof(SharedPhotoHostPage));
+                }
+                return;
+            }
             if (string.Equals(e.Parameter as string, "presets", StringComparison.OrdinalIgnoreCase))
             {
                 OpenUserPresets();
@@ -281,5 +300,10 @@ namespace LumiaLightroom.Views
     public sealed class Wp81ShareHostPage : Page
     {
         public Wp81ShareHostPage() { Content = new Wp81SharePage(); }
+    }
+
+    public sealed class SharedPhotoHostPage : Page
+    {
+        public SharedPhotoHostPage() { Content = new SharedPhotoPage(); }
     }
 }

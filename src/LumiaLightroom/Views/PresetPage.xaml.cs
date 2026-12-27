@@ -11,10 +11,8 @@ using Windows.Storage.Pickers;
 using Windows.UI.Popups;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using MegaApp.Sdk.Uwp;
-#if WINDOWS_UWP
 using Windows.ApplicationModel.DataTransfer;
-#endif
+using MegaApp.Sdk.Uwp;
 
 namespace LumiaLightroom.Views
 {
@@ -31,10 +29,8 @@ namespace LumiaLightroom.Views
         private bool _favoritesOnly;
         private bool _busy;
         private CancellationTokenSource _socialCancellation;
-#if WINDOWS_UWP
         private DataTransferManager _shareManager;
         private EventHandler<DataRequestedEventArgs> _shareHandler;
-#endif
 
         /// <summary>
         /// Optional host-provided service. UWP uses MobileCoreRuntime.Social when null;
@@ -58,6 +54,55 @@ namespace LumiaLightroom.Views
         private async void OnLoaded(object sender, RoutedEventArgs e)
         {
             await RefreshAsync();
+            await HandlePendingActivationAsync();
+        }
+
+        private async Task HandlePendingActivationAsync()
+        {
+            var activation = ContentActivation.Take(LumaShareKind.Preset);
+            if (activation == null) return;
+            if (string.IsNullOrEmpty(activation.ShareRef))
+            {
+                var local = await PresetStore.Current.FindAsync(activation.ContentId);
+                StatusText.Text = local == null ? "本机没有这张卡片对应的预设。" : "已定位本机预设：" + local.Name;
+                return;
+            }
+            SetBusy(true);
+            try
+            {
+                StatusText.Text = "正在从 MobileCore 解析预设分享…";
+                ILumaSocialService social;
+#if WINDOWS_UWP
+                var runtime = MobileCoreRuntime.Current;
+                await runtime.EnsureInitializedAsync();
+                if (!runtime.Config.IsEnabled) throw new InvalidOperationException(runtime.Config.DisabledReason);
+                social = runtime.Social;
+#else
+                var runtime = Wp81MobileCoreRuntime.Current;
+                await runtime.EnsureInitializedAsync();
+                if (!runtime.Config.IsEnabled) throw new InvalidOperationException(runtime.Config.DisabledReason);
+                social = runtime.Social;
+#endif
+                if (social == null) throw new InvalidOperationException("Social 内容解析服务不可用。");
+                var content = await social.ResolveSharedContentAsync(activation.ShareRef, System.Threading.CancellationToken.None);
+                if (content == null || content.Kind != LumaShareKind.Preset ||
+                    !string.Equals(content.ContentId, activation.ContentId, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(content.ShareRef, activation.ShareRef, StringComparison.Ordinal))
+                    throw new InvalidOperationException("服务端返回的预设内容与深链不匹配。");
+                var preset = PresetCodec.Deserialize(content.DetailsJson);
+                if (!string.Equals(preset.Id, activation.ContentId, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("预设 JSON 的 id 与深链不匹配。");
+                string preview = "预设：" + preset.Name + Environment.NewLine +
+                    "说明：" + preset.Description + Environment.NewLine +
+                    "作者：" + content.Author + Environment.NewLine +
+                    "参数摘要：" + content.ParameterSummary + Environment.NewLine + Environment.NewLine +
+                    "导入后会保存到本机预设库；同 id 已存在时将覆盖。";
+                if (!await ConfirmAsync("导入 Luma 预设", preview, "确认导入")) return;
+                await PresetStore.Current.SaveAsync(preset);
+                StatusText.Text = "已导入预设：" + preset.Name;
+            }
+            catch (Exception error) { await ShowErrorAsync("预设导入失败。", error); }
+            finally { SetBusy(false); await RefreshAsync(); }
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -68,12 +113,10 @@ namespace LumiaLightroom.Views
                 _socialCancellation.Cancel();
                 _socialCancellation = null;
             }
-#if WINDOWS_UWP
             if (_shareManager != null && _shareHandler != null)
                 _shareManager.DataRequested -= _shareHandler;
             _shareManager = null;
             _shareHandler = null;
-#endif
         }
 
         private async Task RefreshAsync()
@@ -458,19 +501,25 @@ namespace LumiaLightroom.Views
                 LumaShareDraft draft = await social.CreateConfirmedDraftAsync(preview, true, token);
                 ShareEnvelope envelope;
                 if (!ShareEnvelope.TryParse(draft.ShareEnvelopeJson, out envelope))
-                    throw new InvalidOperationException("服务返回的分享 envelope 校验失败。");
-#if WINDOWS_UWP
-                StatusText.Text = "已创建分享草稿 " + draft.ShareRef + "，正在打开系统分享面板；不会自动发布。";
-                if (_shareManager != null && _shareHandler != null)
-                    _shareManager.DataRequested -= _shareHandler;
-                _shareManager = DataTransferManager.GetForCurrentView();
-                _shareHandler = (s, args) => args.Request.Data = MegaSystemShare.CreatePackage(envelope);
-                _shareManager.DataRequested += _shareHandler;
-                _shareManager.ShowShareUI();
-#else
-                StatusText.Text = "已创建 Social 分享草稿 " + draft.ShareRef +
-                    "。WP8.1 没有 UWP 系统分享面板；请记录此 share_ref，发布入口由 MobileCore Social 客户端处理。";
-#endif
+                {
+                    StatusText.Text = "分享草稿 " + draft.ShareRef + " 已创建，但分享 envelope 无效，无法打开系统分享面板。";
+                    return;
+                }
+                try
+                {
+                    if (_shareManager != null && _shareHandler != null)
+                        _shareManager.DataRequested -= _shareHandler;
+                    _shareManager = DataTransferManager.GetForCurrentView();
+                    _shareHandler = (s, args) => args.Request.Data = MegaSystemShare.CreatePackage(envelope);
+                    _shareManager.DataRequested += _shareHandler;
+                    _shareManager.ShowShareUI();
+                    StatusText.Text = "已创建分享草稿 " + draft.ShareRef + "，系统分享面板已打开；不会自动发布。";
+                }
+                catch (Exception shareError)
+                {
+                    StatusText.Text = "分享草稿 " + draft.ShareRef + " 已创建，但系统分享面板打开失败：" + shareError.Message;
+                }
+                if (!string.IsNullOrWhiteSpace(draft.Warning)) StatusText.Text += Environment.NewLine + draft.Warning;
             }
             catch (OperationCanceledException) { StatusText.Text = "已取消分享，未创建新的分享草稿。"; }
             catch (Exception error) { await ShowErrorAsync("分享失败。", error); }

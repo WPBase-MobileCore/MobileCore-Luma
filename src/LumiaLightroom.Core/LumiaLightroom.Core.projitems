@@ -12,14 +12,17 @@
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Models\Photo.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Models\PresetDocument.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\MobileCore\ILumaAccountService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\MobileCore\LumaContentActivation.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\MobileCore\ILumaMediaUploader.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\MobileCore\ILumaSocialService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\MobileCore\ILumaUpdateService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\MobileCore\LumaMediaSource.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\MobileCore\LumaMobileCoreConfig.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\MobileCore\LumaSharePolicy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\MobileCore\LumaResolvedContent.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\AutoFocusService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\CrashLog.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\ContentActivation.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\CurveMath.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\EditHistory.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\ImageProcessingService.cs" />

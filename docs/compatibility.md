@@ -27,7 +27,8 @@
 | 用户预设 v1 | 共享模型/编解码/存储 | 共享模型/编解码/存储 | 17 项 Python 契约测试通过；C# 未编译 |
 | 关于页、品牌资源 | 共享实现 | 链接共享实现 | XML/PNG 尺寸检查通过 |
 | MobileCore OAuth | WP81 协议适配层 | 正式 UAP SDK | 源码/静态审查；未端到端验证 |
-| Social 图片/预设卡片 | 协议适配层 | 正式 SDK + resumable upload | 依赖开发者平台注册；未端到端验证 |
+| Social 图片/预设卡片 | 协议适配层 + `DataTransferManager` 系统分享 | 正式 SDK + resumable upload + 系统分享 | 依赖开发者平台注册；未端到端验证 |
+| 跨设备预设导入/成品图片解析 | `share_ref` 解析 + 共享页面 | `share_ref` 解析 + 共享页面 | 源码已实现；服务端/真机未验证 |
 | CI 四架构 APPX | `legacy` Runner | `UWP-2017` Runner | 工作流已实现；Runner 缺失，未构建 |
 
 ## UWP 最低系统评估
