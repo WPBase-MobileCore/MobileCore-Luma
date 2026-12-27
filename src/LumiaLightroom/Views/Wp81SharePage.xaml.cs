@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Foundation;
 using LumiaLightroom.MobileCore;
 using LumiaLightroom.Models;
 using LumiaLightroom.Services;
@@ -24,7 +25,7 @@ namespace LumiaLightroom.Views
         private LumaRenderedPhoto _renderedPhoto;
         private LumaPreparedShare _preview;
         private DataTransferManager _shareManager;
-        private EventHandler<DataRequestedEventArgs> _shareHandler;
+        private TypedEventHandler<DataTransferManager, DataRequestedEventArgs> _shareHandler;
         private bool _busy;
 
         public Wp81SharePage()
@@ -163,7 +164,7 @@ namespace LumiaLightroom.Views
                     _shareManager = DataTransferManager.GetForCurrentView();
                     _shareHandler = (s, args) => args.Request.Data = MegaSystemShare.CreatePackage(envelope);
                     _shareManager.DataRequested += _shareHandler;
-                    _shareManager.ShowShareUI();
+                    DataTransferManager.ShowShareUI();
                     StatusText.Text = "已创建 Social 分享草稿 " + draft.ShareRef + "，系统分享面板已打开；不会自动发布。";
                 }
                 catch (Exception shareError)

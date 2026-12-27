@@ -41,7 +41,7 @@ function Get-LumaContract {
     if ($targetIdentifier -ne 'WindowsPhoneApp' -or $targetVersion -ne '8.1') {
       throw "WP81 project must target WindowsPhoneApp 8.1, found $targetIdentifier $targetVersion"
     }
-    $phoneIdentity = @($sourceManifest.GetElementsByTagName('PhoneIdentity'))
+    $phoneIdentity = @($sourceManifest.GetElementsByTagName('PhoneIdentity', 'http://schemas.microsoft.com/appx/2014/phone/manifest'))
     if ($phoneIdentity.Count -ne 1) { throw 'WP81 PhoneIdentity is missing or ambiguous' }
     $productId = [string]$phoneIdentity[0].GetAttribute('PhoneProductId')
     if ($productId -ine 'b7e2a1f3-4c5d-6e7f-8a9b-0c1d2e3f4a5b') {
@@ -86,7 +86,6 @@ function Get-LumaContract {
     Executable = [string]$applicationNodes[0].GetAttribute('Executable')
     TargetIdentifier = $targetIdentifier
     TargetVersion = $targetVersion
-    RequiredRunnerLabel = if ($Runtime -eq 'WP81') { 'legacy' } else { 'UWP-2017' }
     TagPrefix = if ($Runtime -eq 'WP81') { 'wp81-v' } else { 'uwp-v' }
     ExpectedMinimum = if ($Runtime -eq 'WP81') { '6.3.1' } else { '10.0.15063.0' }
   }
@@ -112,23 +111,25 @@ function Get-ZipEntryPeMachine {
   $entry = $Zip.GetEntry($EntryName)
   if (-not $entry) { throw "Required native runtime entry missing from APPX: $EntryName" }
   $stream = $entry.Open()
+  $memory = [IO.MemoryStream]::new()
   try {
+    $stream.CopyTo($memory)
+  } finally { $stream.Dispose() }
+  try {
+    $memory.Position = 0
     $header = New-Object byte[] 64
     $read = 0
     while ($read -lt $header.Length) {
-      $count = $stream.Read($header, $read, $header.Length - $read)
+      $count = $memory.Read($header, $read, $header.Length - $read)
       if ($count -eq 0) { throw "Truncated PE header: $EntryName" }
       $read += $count
     }
-  } finally { $stream.Dispose() }
-  $peOffset = [BitConverter]::ToInt32($header, 60)
-  if ($peOffset -lt 0 -or $peOffset -gt $entry.Length - 6) { throw "Invalid PE header offset: $EntryName" }
-  $peStream = $entry.Open()
-  try {
-    [void]$peStream.Seek($peOffset, [IO.SeekOrigin]::Begin)
+    $peOffset = [BitConverter]::ToInt32($header, 60)
+    if ($peOffset -lt 0 -or $peOffset -gt $entry.Length - 6) { throw "Invalid PE header offset: $EntryName" }
+    $memory.Position = $peOffset
     $peHeader = New-Object byte[] 6
-    if ($peStream.Read($peHeader, 0, $peHeader.Length) -ne 6) { throw "Truncated PE signature: $EntryName" }
-  } finally { $peStream.Dispose() }
+    if ($memory.Read($peHeader, 0, $peHeader.Length) -ne 6) { throw "Truncated PE signature: $EntryName" }
+  } finally { $memory.Dispose() }
   if ([Text.Encoding]::ASCII.GetString($peHeader, 0, 4) -ne "PE`0`0") { throw "Native runtime is not PE: $EntryName" }
   $machine = [BitConverter]::ToUInt16($peHeader, 4)
   $allowedMachines = if ($Architecture -eq 'x86') { @(0x014c) } else { @(0x01c0, 0x01c4) }
@@ -183,7 +184,7 @@ function Assert-AppxPackage {
         throw "Packaged Application Id or EntryPoint changed: $Path"
       }
       if ($Contract.Runtime -eq 'WP81') {
-        $phoneIdentity = @($manifest.GetElementsByTagName('PhoneIdentity'))
+        $phoneIdentity = @($manifest.GetElementsByTagName('PhoneIdentity', 'http://schemas.microsoft.com/appx/2014/phone/manifest'))
         $minimums = @($manifest.GetElementsByTagName('OSMinVersion'))
         if ($phoneIdentity.Count -ne 1 -or $minimums.Count -ne 1 -or
             ([string]$minimums[0].InnerText).Trim() -ne '6.3.1') {
@@ -218,31 +219,7 @@ function Assert-AppxPackage {
       }
       $expectedExecutable = $Contract.Executable.Replace('$targetnametoken$', $Contract.Assembly)
       if (-not $zip.GetEntry($expectedExecutable)) { throw "Packaged executable missing: $expectedExecutable" }
-      $peEntry = $zip.GetEntry($expectedExecutable)
-      $stream = $peEntry.Open()
-      try {
-        $header = New-Object byte[] 64
-        $read = 0
-        while ($read -lt $header.Length) {
-          $count = $stream.Read($header, $read, $header.Length - $read)
-          if ($count -eq 0) { throw "Truncated PE header: $expectedExecutable" }
-          $read += $count
-        }
-      } finally { $stream.Dispose() }
-      $peOffset = [BitConverter]::ToInt32($header, 60)
-      if ($peOffset -lt 0 -or $peOffset -gt $peEntry.Length - 6) { throw "Invalid PE header offset: $expectedExecutable" }
-      $peStream = $peEntry.Open()
-      try {
-        [void]$peStream.Seek($peOffset, [IO.SeekOrigin]::Begin)
-        $peHeader = New-Object byte[] 6
-        if ($peStream.Read($peHeader, 0, $peHeader.Length) -ne 6) { throw 'Truncated PE signature' }
-      } finally { $peStream.Dispose() }
-      if ([Text.Encoding]::ASCII.GetString($peHeader, 0, 4) -ne "PE`0`0") { throw "Executable is not PE: $expectedExecutable" }
-      $machine = [BitConverter]::ToUInt16($peHeader, 4)
-      $allowedMachines = if ($Architecture -eq 'x86') { @(0x014c) } else { @(0x01c0, 0x01c4) }
-      if ($machine -notin $allowedMachines) {
-        throw "PE machine 0x$($machine.ToString('X4')) is incompatible with $Architecture: $expectedExecutable"
-      }
+      [void](Get-ZipEntryPeMachine -Zip $zip -EntryName $expectedExecutable -Architecture $Architecture)
     }
   } finally { $zip.Dispose() }
   $hash = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -285,13 +262,13 @@ function Assert-AssetsDependencies {
     if ($library -notmatch '^Microsoft\.VCLibs(?:\.Resources)?/([0-9][0-9A-Za-z.\-]*)$') {
       throw "Unexpected VCLibs library key '$library'"
     }
-    $requiredDependencyPatterns.Add("Microsoft.VCLibs*_$Architecture.appx")
+    if ($Contract.Runtime -ne 'UWP') { $requiredDependencyPatterns.Add("Microsoft.VCLibs*_$Architecture.appx") }
   }
   $dependencyRecords = @()
   foreach ($package in $Packages) {
     if ($package.main) { continue }
     $record = Assert-AppxPackage -Contract $Contract -Path $package.path -Architecture $Architecture
-    $dependencyVersion = [version]::MinValue
+    $dependencyVersion = [version]::new(0, 0)
     if (-not [version]::TryParse([string]$record.version, [ref]$dependencyVersion)) {
       throw "Dependency APPX has invalid Identity.Version '$($record.version)': $($record.file)"
     }
@@ -309,6 +286,7 @@ function Assert-AssetsDependencies {
   if ($mainPackage.Count -ne 1) { throw 'Expected exactly one main package for dependency validation' }
   $mainManifest = Get-AppxManifestXml -Path $mainPackage[0].path
   $satisfiedDependencies = @()
+  $platformFrameworkDependencies = @()
   foreach ($dependency in @($mainManifest.GetElementsByTagName('PackageDependency'))) {
     $requiredName = [string]$dependency.GetAttribute('Name')
     $requiredPublisher = [string]$dependency.GetAttribute('Publisher')
@@ -316,9 +294,20 @@ function Assert-AssetsDependencies {
     if ([string]::IsNullOrWhiteSpace($requiredName) -or [string]::IsNullOrWhiteSpace($requiredPublisher)) {
       throw 'Packaged PackageDependency is missing Name or Publisher'
     }
-    $requiredVersion = [version]::MinValue
+        $requiredVersion = [version]::new(0, 0)
     if (-not [version]::TryParse($requiredVersionText, [ref]$requiredVersion)) {
       throw "Invalid dependency MinVersion '$requiredVersionText' for '$requiredName'"
+    }
+    if ($requiredName -match '^Microsoft\.(NET\.Native\.(Framework|Runtime)|VCLibs)\.') {
+      # .NET Native and VCLibs framework packages are platform components
+      # delivered by Windows/Store, not sibling APPX files in this package.
+      $platformFrameworkDependencies += [pscustomobject]@{
+        name = $requiredName
+        publisher = $requiredPublisher
+        minimumVersion = $requiredVersionText
+        providedBy = 'platform'
+      }
+      continue
     }
     $matches = @($dependencyRecords | Where-Object {
       $_.identity -ieq $requiredName -and $_.publisher -ieq $requiredPublisher -and $_.versionValue -ge $requiredVersion
@@ -338,6 +327,7 @@ function Assert-AssetsDependencies {
     records = $dependencyRecords
     requiredPatterns = @($requiredDependencyPatterns | Sort-Object -Unique)
     satisfiedDependencies = $satisfiedDependencies
+    platformFrameworkDependencies = $platformFrameworkDependencies
   }
 }
 

@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Windows.Security.Cryptography;
 using LumiaLightroom.MobileCore;
 using MegaApp.Sdk.Uwp;
 using Newtonsoft.Json;
@@ -117,7 +118,7 @@ namespace LumiaLightroom.Services
                 using (var request = new HttpRequestMessage(method, new Uri(url)))
                 {
                     request.Headers.Authorization = new HttpCredentialsHeaderValue("Bearer", token);
-                    if (json != null) request.Content = new HttpStringContent(json, UnicodeEncoding.Utf8, "application/json");
+                    if (json != null) request.Content = new HttpStringContent(json, Windows.Storage.Streams.UnicodeEncoding.Utf8, "application/json");
                     if (bytes != null)
                     {
                         request.Headers.TryAppendWithoutValidation("X-Chunk-Sha256", chunkHash);
@@ -133,7 +134,7 @@ namespace LumiaLightroom.Services
                             var text = response.Content == null ? "" :
                                 await response.Content.ReadAsStringAsync().AsTask(timeout.Token);
                             if (!response.IsSuccessStatusCode)
-                                throw new LumaMediaHttpException((int)response.StatusCode, response.Headers.RetryAfter, text);
+                                throw new LumaMediaHttpException((int)response.StatusCode, GetRetryDelay(response.Headers), text);
                             if (text.Length > 65536) throw new InvalidDataException("上传响应超过 64 KiB。");
                             return string.IsNullOrWhiteSpace(text) ? default(T) : JsonConvert.DeserializeObject<T>(text);
                         }
@@ -171,7 +172,16 @@ namespace LumiaLightroom.Services
             // automatically duplicate them after an ambiguous transport failure.
             return !method.Equals(HttpMethod.Post);
         }
-        private static async Task DelayAsync(IReference<TimeSpan> retryAfter, int attempt, CancellationToken ct)
+        private static TimeSpan? GetRetryDelay(Windows.Web.Http.Headers.HttpResponseHeaderCollection headers)
+        {
+            string value;
+            int seconds;
+            if (headers.TryGetValue("Retry-After", out value) && int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out seconds))
+                return TimeSpan.FromSeconds(Math.Max(0, seconds));
+            return null;
+        }
+
+        private static async Task DelayAsync(TimeSpan? retryAfter, int attempt, CancellationToken ct)
         {
             var seconds = 0;
             if (retryAfter != null)
@@ -230,8 +240,8 @@ namespace LumiaLightroom.Services
     internal sealed class LumaMediaHttpException : Exception
     {
         public int StatusCode { get; private set; }
-        public Windows.Foundation.IReference<TimeSpan> RetryAfter { get; private set; }
-        public LumaMediaHttpException(int statusCode, Windows.Foundation.IReference<TimeSpan> retryAfter, string body)
+        public TimeSpan? RetryAfter { get; private set; }
+        public LumaMediaHttpException(int statusCode, TimeSpan? retryAfter, string body)
             : base("MobileCore 媒体上传失败（HTTP " + statusCode + "）。") { StatusCode = statusCode; RetryAfter = retryAfter; }
     }
 }

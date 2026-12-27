@@ -90,8 +90,8 @@ namespace LumiaLightroom.Services
             return new LumaAccountSnapshot
             {
                 IsSignedIn = true,
-                DisplayName = string.IsNullOrWhiteSpace(user.DisplayName) ? user.UserName : user.DisplayName,
-                UserName = user.UserName,
+                DisplayName = string.IsNullOrWhiteSpace(user.DisplayName) ? user.Username : user.DisplayName,
+                UserName = user.Username,
                 Subject = user.Subject
             };
         }

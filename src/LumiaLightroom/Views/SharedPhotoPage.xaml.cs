@@ -38,7 +38,7 @@ namespace LumiaLightroom.Views
             {
                 StatusText.Text = "正在向 MobileCore 解析分享内容…";
                 ILumaSocialService social;
-#if WINDOWS_UWP
+#if !WINDOWS_PHONE_APP
                 var runtime = MobileCoreRuntime.Current;
                 await runtime.EnsureInitializedAsync();
                 if (!runtime.Config.IsEnabled) throw new InvalidOperationException(runtime.Config.DisabledReason);

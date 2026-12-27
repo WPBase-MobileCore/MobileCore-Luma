@@ -74,7 +74,6 @@
     </Compile>
     <Compile Include="Converters\DoubleStringConverter.cs" />
     <Compile Include="Controls\TouchSlider.cs" />
-    <Compile Include="Services\ThemeManager.cs" />
     <Compile Include="MobileCore\Wp81*.cs" />
     <Compile Include="Services\Wp81*.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -206,7 +205,9 @@
     <Content Include="Assets\StoreLogo.png" />
     <Content Include="Assets\Wide310x150Logo.png" />
     <Content Include="Properties\Default.rd.xml" />
-    <Content Include="..\..\mobilecore.config.json" Link="mobilecore.config.json" Condition="Exists('..\..\mobilecore.config.json')" />
+    <Content Include="..\..\mobilecore.config.json" Condition="Exists('..\..\mobilecore.config.json')">
+      <Link>mobilecore.config.json</Link>
+    </Content>
   </ItemGroup>
   <ItemGroup>
     <!-- System.Numerics is not auto-added by the VS2015 Phone 8.1 targets. -->
@@ -222,6 +223,10 @@
     </Reference>
     <Reference Include="System.Net.Http">
       <HintPath>$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\WindowsPhoneApp\v8.1\System.Net.Http.dll</HintPath>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(NuGetPackageRoot)newtonsoft.json\12.0.3\lib\portable-net40+sl5+win8+wp8+wpa81\Newtonsoft.Json.dll</HintPath>
+      <Private>True</Private>
     </Reference>
   </ItemGroup>
   <ItemGroup Condition="'$(Platform)' == 'x86'">
@@ -269,7 +274,7 @@
       <IncludeAssets>build;native;contentfiles;analyzers;buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Newtonsoft.Json">
-      <Version>13.0.3</Version>
+      <Version>12.0.3</Version>
     </PackageReference>
   </ItemGroup>
   <PropertyGroup Condition=" '$(VisualStudioVersion)' == '' or '$(VisualStudioVersion)' &lt; 14.0 ">

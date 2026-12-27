@@ -72,7 +72,7 @@ namespace LumiaLightroom.Views
             _sizesReady = true;
         }
 
-        private void OnQualityChanged(object sender, RangeBaseValueChangedEventArgs e)
+        private void OnQualityChanged(object sender, LumiaLightroom.Controls.TouchSlider.ValueChangedEventArgs e)
         {
             UpdateQualityText();
         }

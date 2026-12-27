@@ -49,7 +49,7 @@ namespace LumiaLightroom.Services
                 throw new ArgumentException("分享内容 id 必须是非空 GUID。");
             var cardType = LumaSharePolicy.CardType(content.Kind);
             var registration = await _client.GetCardTypeAsync(_config.ClientId, cardType,
-                DynamicCardProtocol.SupportedProtocolVersion, null, cancellationToken);
+                null, cancellationToken);
             if (registration == null || registration.AppId != _config.ClientId || registration.CardTypeId != cardType)
                 throw new InvalidOperationException("服务端未注册 " + cardType + "，请先完成开发者平台登记。");
             if (content.Kind == LumaShareKind.Photo)
@@ -76,7 +76,7 @@ namespace LumiaLightroom.Services
                     throw new ArgumentException("预设分享需要经过 PresetCodec 验证的 JSON、作者和参数摘要，且不能携带照片。");
                 try
                 {
-                    JObject.Parse(content.DetailsJson, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
+                    Wp81Json.ParseObject(content.DetailsJson);
                 }
                 catch (JsonReaderException)
                 {
@@ -127,7 +127,7 @@ namespace LumiaLightroom.Services
             var wire = builder.BuildWire();
             PortableCard portable;
             MegaCardEnvelope envelope;
-            string error;
+            string error = null;
             if (!PortableCard.TryParse(wire, registration, out portable) || portable.Link != deepLink ||
                 !DynamicCardProtocol.TryParseCardEnvelope(wire, registration, out envelope, out error))
                 throw new InvalidOperationException("动态卡片校验失败：" + (error ?? "深链不匹配。"));
@@ -335,7 +335,7 @@ namespace LumiaLightroom.Services
             if (!Guid.TryParseExact(resolved.Card.ContentRef.ProviderContentId ?? "", "D", out contentId) || contentId == Guid.Empty)
                 throw new InvalidOperationException("分享内容 id 无效。");
             var registration = await _client.GetCardTypeAsync(_config.ClientId, cardTypeId,
-                DynamicCardProtocol.SupportedProtocolVersion, resolved.Card.TemplateVersion, cancellationToken);
+                resolved.Card.TemplateVersion, cancellationToken);
             if (registration == null || registration.AppId != _config.ClientId ||
                 registration.CardTypeId != cardTypeId ||
                 registration.TemplateVersion != resolved.Card.TemplateVersion ||
@@ -485,15 +485,8 @@ namespace LumiaLightroom.Services
 
         private static JObject ParseRawObject(string raw)
         {
-            using (var textReader = new StringReader(raw))
-            using (var jsonReader = new JsonTextReader(textReader)
-            {
-                DateParseHandling = DateParseHandling.None,
-                DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
-            })
-            {
-                return JObject.Load(jsonReader);
-            }
+            // Wp81Json.ParseObject enforces DateParseHandling = DateParseHandling.None.
+            return Wp81Json.ParseObject(raw);
         }
 
         private sealed class PreparedShare

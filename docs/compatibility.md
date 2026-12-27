@@ -24,23 +24,26 @@
 | 本地图库、编辑、曲线、效果、导出 | 共享核心 + 客户端 UI | 共享核心 + 客户端 UI | 源码存在；真机未验证 |
 | 方向锁定触摸滑块 | 共享 `TouchSlider` | 共享 `TouchSlider` | 合约检查通过；真机未验证 |
 | 曲线 / 焦点 / 图层单指拖动 | pointer id + 阈值 + 历史 | pointer id + 阈值 + 历史 | 静态检查通过；真机未验证 |
-| 用户预设 v1 | 共享模型/编解码/存储 | 共享模型/编解码/存储 | 17 项 Python 契约测试通过；C# 未编译 |
+| 用户预设 v1 | 共享模型/编解码/存储 | 共享模型/编解码/存储 | 17 项 Python 契约测试通过；UWP C#/XAML 已编译 |
 | 关于页、品牌资源 | 共享实现 | 链接共享实现 | XML/PNG 尺寸检查通过 |
 | MobileCore OAuth | WP81 协议适配层 | 正式 UAP SDK | 源码/静态审查；未端到端验证 |
 | Social 图片/预设卡片 | 协议适配层 + `DataTransferManager` 系统分享 | 正式 SDK + resumable upload + 系统分享 | 依赖开发者平台注册；未端到端验证 |
 | 跨设备预设导入/成品图片解析 | `share_ref` 解析 + 共享页面 | `share_ref` 解析 + 共享页面 | 源码已实现；服务端/真机未验证 |
-| CI 四架构 APPX | `legacy` Runner | `UWP-2017` Runner | 工作流已实现；Runner 缺失，未构建 |
+| CI APPX | 独立 `windows-2022` 探针 | `windows-2022` | UWP ARM/x86 已生成未签名 APPX；WP8.1 探针进行中 |
 
 ## UWP 最低系统评估
 
 `TargetPlatformMinVersion=10.0.15063.0` 保持不变。目标 SDK `10.0.19041.0` 只是编译 SDK，不等于运行最低系统，但当前 XAML、Win2D 1.20.0、UWP 6.2.14、.NET Native 和 SDK 组合尚未在 15063/15254 上完成安装与冷启动验证，因此不宣称可进一步降低最低系统。
+
+Hosted 编译已在 UAP 19041 + VS2022 + .NET Native 下通过 ARM/x86 Release，证明当前源码和包清单可被该工具链编译；这不等于 15063/15254 设备兼容性已经验收。
 
 ## 签名与升级
 
 - PR 构建必须未签名，且不能获得生产 Secrets。
 - Release 证书主题必须严格等于现有 `CN=LumiaLightroom`；不匹配时构建失败，不能自动替换身份。
 - 若维护者决定迁移到组织证书，需要新分支/新版本规划：新 Identity/Publisher/PhoneProductId、旧数据导出/导入或受控迁移、并行发布窗口、回滚包和商店升级说明。本分支没有执行该迁移。
-- 包内 Win2D/VCLibs PE 架构、.NET Native Framework/Runtime 和所有 PackageDependency 必须与实际 sibling APPX 满足性一起通过 CI 验证。
+- 包内 Win2D/VCLibs PE 架构、.NET Native Framework/Runtime 声明和所有非平台 PackageDependency 必须通过 CI 验证。
+- UWP 的 .NET Native Framework/Runtime 与 VCLibs 是 Windows/Store 平台框架，Hosted CI 不将其重新打包为 sibling APPX；清单必须声明正确的最低版本，并由 `verification.json` 记录为平台提供。WP8.1 的 sibling 依赖仍按实际产物校验。
 
 ## 设备验证矩阵（待执行）
 

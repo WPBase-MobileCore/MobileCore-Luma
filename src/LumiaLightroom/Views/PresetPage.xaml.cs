@@ -12,7 +12,11 @@ using Windows.UI.Popups;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Foundation;
 using MegaApp.Sdk.Uwp;
+#if WINDOWS_PHONE_APP
+using Windows.ApplicationModel.Activation;
+#endif
 
 namespace LumiaLightroom.Views
 {
@@ -30,7 +34,8 @@ namespace LumiaLightroom.Views
         private bool _busy;
         private CancellationTokenSource _socialCancellation;
         private DataTransferManager _shareManager;
-        private EventHandler<DataRequestedEventArgs> _shareHandler;
+        private TypedEventHandler<DataTransferManager, DataRequestedEventArgs> _shareHandler;
+        private static readonly Windows.Storage.Streams.UnicodeEncoding FileEncoding = Windows.Storage.Streams.UnicodeEncoding.Utf8;
 
         /// <summary>
         /// Optional host-provided service. UWP uses MobileCoreRuntime.Social when null;
@@ -38,9 +43,9 @@ namespace LumiaLightroom.Views
         /// </summary>
         public static ILumaSocialService ShareService { get; set; }
 
-#if !WINDOWS_UWP
-        private static Action<StorageFile> _pendingImport;
-        private static Action<StorageFile, string> _pendingExport;
+#if WINDOWS_PHONE_APP
+        private static Func<StorageFile, Task> _pendingImport;
+        private static Func<StorageFile, string, Task> _pendingExport;
         private static string _pendingExportJson;
 #endif
 
@@ -72,7 +77,7 @@ namespace LumiaLightroom.Views
             {
                 StatusText.Text = "正在从 MobileCore 解析预设分享…";
                 ILumaSocialService social;
-#if WINDOWS_UWP
+#if !WINDOWS_PHONE_APP
                 var runtime = MobileCoreRuntime.Current;
                 await runtime.EnsureInitializedAsync();
                 if (!runtime.Config.IsEnabled) throw new InvalidOperationException(runtime.Config.DisabledReason);
@@ -175,7 +180,7 @@ namespace LumiaLightroom.Views
             page.OpenSaveCurrent(source);
         }
 
-        private void OpenSaveCurrent(AdjustmentSettings source)
+        private async void OpenSaveCurrent(AdjustmentSettings source)
         {
             try
             {
@@ -312,7 +317,7 @@ namespace LumiaLightroom.Views
             SetBusy(true);
             try
             {
-#if WINDOWS_UWP
+#if !WINDOWS_PHONE_APP
                 var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary, ViewMode = PickerViewMode.List };
                 picker.FileTypeFilter.Add(".json");
                 StorageFile file = await picker.PickSingleFileAsync();
@@ -341,14 +346,14 @@ namespace LumiaLightroom.Views
             {
                 string json = await PresetStore.Current.ExportAsync(preset.Id);
                 string fileName = SafeFileName(preset.Name) + PresetStore.FileExtension;
-#if WINDOWS_UWP
+#if !WINDOWS_PHONE_APP
                 var picker = new FileSavePicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
                 picker.FileTypeChoices.Add("Luma 预设 JSON", new List<string> { ".json" });
                 picker.SuggestedFileName = fileName;
                 StorageFile file = await picker.PickSaveFileAsync();
                 if (file != null)
                 {
-                    await FileIO.WriteTextAsync(file, json, UnicodeEncoding.Utf8);
+                    await FileIO.WriteTextAsync(file, json, FileEncoding);
                     StatusText.Text = "已导出：" + file.Name;
                 }
 #else
@@ -370,7 +375,7 @@ namespace LumiaLightroom.Views
                 ulong size = (await file.GetBasicPropertiesAsync()).Size;
                 if (size == 0 || size > (ulong)PresetCodec.MaxJsonBytes)
                     throw new PresetFormatException("document", "请选择 1 字节至 256 KiB 的 JSON 文件。");
-                string json = await FileIO.ReadTextAsync(file, UnicodeEncoding.Utf8);
+                string json = await FileIO.ReadTextAsync(file, FileEncoding);
                 if (Encoding.UTF8.GetByteCount(json) > PresetCodec.MaxJsonBytes)
                     throw new PresetFormatException("document", "预设文件超过 256 KiB。");
                 PresetDocument imported = await PresetStore.Current.ImportAsync(json);
@@ -390,7 +395,7 @@ namespace LumiaLightroom.Views
             SetBusy(true);
             try
             {
-                await FileIO.WriteTextAsync(file, json, UnicodeEncoding.Utf8);
+                await FileIO.WriteTextAsync(file, json, FileEncoding);
                 StatusText.Text = "已导出：" + file.Name;
             }
             catch (Exception error) { StatusText.Text = "导出失败，预设库未改变。" + Environment.NewLine + FriendlyError(error); }
@@ -405,24 +410,24 @@ namespace LumiaLightroom.Views
             ApplyFilter();
         }
 
-#if !WINDOWS_UWP
+#if WINDOWS_PHONE_APP
         // Root App.OnActivated forwards all picker activations here, even after process recreation.
         // A different page may have owned the picker; null callbacks make forwarding harmless.
-        public static void ContinueFileOpen(FileOpenPickerContinuationEventArgs args)
+        public static async void ContinueFileOpen(FileOpenPickerContinuationEventArgs args)
         {
-            Action<StorageFile> pending = _pendingImport;
+            Func<StorageFile, Task> pending = _pendingImport;
             _pendingImport = null;
             StorageFile file = args == null ? null : args.Files.Count == 0 ? null : args.Files[0];
-            if (pending != null) pending(file);
+            if (pending != null) await pending(file);
         }
 
-        public static void ContinueFileSave(FileSavePickerContinuationEventArgs args)
+        public static async void ContinueFileSave(FileSavePickerContinuationEventArgs args)
         {
-            Action<StorageFile, string> pending = _pendingExport;
+            Func<StorageFile, string, Task> pending = _pendingExport;
             string json = _pendingExportJson;
             _pendingExport = null;
             _pendingExportJson = null;
-            if (pending != null) pending(args == null ? null : args.File, json);
+            if (pending != null) await pending(args == null ? null : args.File, json);
         }
 
         // Separate helpers keep the JSON outside platform picker state and make the continuation API explicit.
@@ -437,9 +442,6 @@ namespace LumiaLightroom.Views
             _pendingExportJson = json;
             picker.PickSaveFileAndContinue();
         }
-#else
-        public static void ContinueFileOpen(FileOpenPickerContinuationEventArgs args) { }
-        public static void ContinueFileSave(FileSavePickerContinuationEventArgs args) { }
 #endif
 
         private async void OnShareClick(object sender, RoutedEventArgs e)
@@ -452,7 +454,7 @@ namespace LumiaLightroom.Views
             SetBusy(true);
             try
             {
-#if WINDOWS_UWP
+#if !WINDOWS_PHONE_APP
                 var runtime = MobileCoreRuntime.Current;
                 await runtime.EnsureInitializedAsync();
                 if (!runtime.Config.IsEnabled)
@@ -512,7 +514,7 @@ namespace LumiaLightroom.Views
                     _shareManager = DataTransferManager.GetForCurrentView();
                     _shareHandler = (s, args) => args.Request.Data = MegaSystemShare.CreatePackage(envelope);
                     _shareManager.DataRequested += _shareHandler;
-                    _shareManager.ShowShareUI();
+                    DataTransferManager.ShowShareUI();
                     StatusText.Text = "已创建分享草稿 " + draft.ShareRef + "，系统分享面板已打开；不会自动发布。";
                 }
                 catch (Exception shareError)
@@ -560,23 +562,40 @@ namespace LumiaLightroom.Views
 
         private static Task<bool> ConfirmAsync(string title, string message, string confirmText)
         {
+#if WINDOWS_PHONE_APP
             var dialog = new MessageDialog(title + Environment.NewLine + Environment.NewLine + message);
-            bool accepted = false;
-            dialog.Commands.Add(new UICommand(confirmText, command => accepted = true));
-            dialog.Commands.Add(new UICommand("取消"));
             var completion = new TaskCompletionSource<bool>();
-            dialog.Completed += (s, args) =>
-            {
-                completion.TrySetResult(args.Result != UICommandResult.None && accepted);
-            };
+            dialog.Commands.Add(new UICommand(confirmText, command => completion.TrySetResult(true)));
+            dialog.Commands.Add(new UICommand("取消", command => completion.TrySetResult(false)));
             dialog.ShowAsync();
             return completion.Task;
+#else
+            var dialog = new ContentDialog
+            {
+                Title = title,
+                Content = message,
+                PrimaryButtonText = confirmText,
+                CloseButtonText = "取消"
+            };
+            return ConfirmDialogAsync(dialog);
+#endif
         }
 
         private static async Task ShowErrorAsync(string context, Exception error)
         {
+#if WINDOWS_PHONE_APP
             await new MessageDialog(context + Environment.NewLine + FriendlyError(error)).ShowAsync();
+#else
+            await new ContentDialog { Title = context, Content = FriendlyError(error), CloseButtonText = "关闭" }.ShowAsync();
+#endif
         }
+
+#if !WINDOWS_PHONE_APP
+        private static async Task<bool> ConfirmDialogAsync(ContentDialog dialog)
+        {
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+#endif
 
         private void SetBusy(bool value)
         {

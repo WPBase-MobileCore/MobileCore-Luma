@@ -2,6 +2,8 @@ using System;
 using System.Threading.Tasks;
 using LumiaLightroom.MobileCore;
 using MegaApp.Sdk.Uwp;
+using Newtonsoft.Json;
+using Windows.ApplicationModel;
 using Windows.Data.Json;
 using Windows.Storage;
 
@@ -82,7 +84,7 @@ namespace LumiaLightroom.Services
 
         private static string Text(JsonObject root, string name)
         {
-            JsonValue value;
+            IJsonValue value;
             return root.TryGetValue(name, out value) && value.ValueType == JsonValueType.String
                 ? value.GetString() : "";
         }

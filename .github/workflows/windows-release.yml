@@ -77,7 +77,7 @@ jobs:
   build:
     name: Build verified unsigned ${{ needs.prepare.outputs.runtime }} packages
     needs: [prepare, preflight]
-    uses: ./.github/workflows/windows-ci.yml
+    uses: ./.github/workflows/windows-package.yml
     with:
       runtime: ${{ needs.prepare.outputs.runtime }}
       checkout-ref: refs/tags/${{ needs.prepare.outputs.tag }}

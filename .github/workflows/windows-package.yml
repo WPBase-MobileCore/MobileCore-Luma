@@ -1,0 +1,241 @@
+name: Windows package builder
+
+on:
+  workflow_call:
+    inputs:
+      runtime:
+        description: Runtime to build.
+        required: true
+        type: string
+      checkout-ref:
+        description: Optional explicit Git ref; used by the protected tag release workflow.
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: windows-package-${{ inputs.runtime }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  contracts:
+    name: Validate CI contracts and workflow syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+          ref: ${{ inputs.checkout-ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned validation parsers
+        run: python -m pip install 'PyYAML==6.0.3' 'tree-sitter==0.27.0' 'tree-sitter-c-sharp==0.25.1'
+      - name: Validate matrices, tags and signing boundary
+        run: python scripts/ci/validate_workflows.py
+      - name: Run portable repository and preset contracts
+        run: |
+          python tests/validate_repository.py
+          python tests/validate_csharp_syntax.py
+          python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Install checksum-verified actionlint
+        env:
+          ACTIONLINT_VERSION: 1.7.7
+        run: |
+          set -euo pipefail
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          base="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}"
+          curl --fail --location --silent --show-error --retry 3 "$base/$archive" --output "$archive"
+          curl --fail --location --silent --show-error --retry 3 "$base/actionlint_${ACTIONLINT_VERSION}_checksums.txt" --output checksums.txt
+          grep "  ${archive}$" checksums.txt | sha256sum --check --strict
+          tar -xzf "$archive" actionlint
+          ./actionlint -color .github/workflows/windows-ci.yml .github/workflows/windows-wp81-ci.yml .github/workflows/windows-package.yml .github/workflows/windows-release.yml .github/workflows/windows-wp81-probe.yml
+
+  prepare:
+    name: Prepare independent matrix
+    needs: contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+          ref: ${{ inputs.checkout-ref }}
+      - id: matrix
+        shell: python
+        run: |
+          import json, os
+          runtime = os.environ['RUNTIME_FILTER']
+          configurations = {
+              'WP81': 'src/LumiaLightroom/LumiaLightroom.csproj',
+              'UWP': 'src/LumiaLightroom.Win10M/LumiaLightroom.Win10M.csproj',
+          }
+          if runtime not in configurations:
+              raise SystemExit(f'Invalid runtime: {runtime}')
+          matrix = []
+          for arch in ('ARM', 'x86'):
+              matrix.append({
+                  'target': runtime,
+                  'arch': arch,
+                  'project': configurations[runtime],
+                  'runner': 'windows-2022',
+              })
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('matrix=' + json.dumps({'include': matrix}, separators=(',', ':')) + '\n')
+        env:
+          RUNTIME_FILTER: ${{ inputs.runtime }}
+
+  build:
+    name: ${{ matrix.target }} ${{ matrix.arch }} Release unsigned
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    env:
+      RUNTIME: ${{ matrix.target }}
+      ARCHITECTURE: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+          ref: ${{ inputs.checkout-ref }}
+
+      - name: Set up NuGet CLI
+        uses: NuGet/setup-nuget@v2
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ matrix.target }}-${{ matrix.arch }}-${{ hashFiles('**/*.csproj', '**/*.sln') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-${{ matrix.target }}-${{ matrix.arch }}-
+
+      - name: Parse CI PowerShell scripts
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($path in Get-ChildItem ./scripts/ci/*.ps1) {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($path.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors) {
+              $failed = $true
+              $errors | ForEach-Object { Write-Error "$($path.Name):$($_.Extent.StartLineNumber): $($_.Message)" }
+            }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Restore official VS2015 Update 3 ISO
+        if: ${{ inputs.runtime == 'WP81' }}
+        id: restore_wp81_iso
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/vs2015.3.com_enu.iso
+          key: wp81-vs2015-iso-bedddfc4-55f4-4748-90a8-ffe38a40e89f-v1
+
+      - name: Download official VS2015 Update 3 ISO on cache miss
+        if: ${{ inputs.runtime == 'WP81' }}
+        id: download_wp81_iso
+        shell: pwsh
+        run: |
+          $iso = Join-Path $env:RUNNER_TEMP 'vs2015.3.com_enu.iso'
+          if (Test-Path -LiteralPath $iso) {
+            Write-Host "Using cached ISO: $iso"
+          } else {
+            $url = 'https://download.microsoft.com/download/b/e/d/bedddfc4-55f4-4748-90a8-ffe38a40e89f/vs2015.3.com_enu.iso'
+            curl.exe --fail --location --retry 3 --output $iso $url
+            if ($LASTEXITCODE -ne 0) { throw "ISO download failed with exit code $LASTEXITCODE" }
+          }
+          $hash = (Get-FileHash -LiteralPath $iso -Algorithm SHA256).Hash
+          Write-Host "ISO SHA256: $hash"
+          $hash | Set-Content -LiteralPath "$iso.sha256" -Encoding ascii
+          'cache_ready=true' | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Save official VS2015 Update 3 ISO
+        if: ${{ always() && inputs.runtime == 'WP81' && steps.restore_wp81_iso.outputs.cache-hit != 'true' && steps.download_wp81_iso.outputs.cache_ready == 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/vs2015.3.com_enu.iso
+          key: wp81-vs2015-iso-bedddfc4-55f4-4748-90a8-ffe38a40e89f-v1
+
+      - name: Verify and install VS2015 WP8.1 tools
+        if: ${{ inputs.runtime == 'WP81' }}
+        shell: pwsh
+        run: |
+          $iso = Join-Path $env:RUNNER_TEMP 'vs2015.3.com_enu.iso'
+          $image = Mount-DiskImage -ImagePath $iso -PassThru
+          $drive = ($image | Get-Volume).DriveLetter
+          if (-not $drive) { throw 'Mounted ISO has no drive letter.' }
+          $setup = Join-Path "${drive}:\" 'vs_community.exe'
+          $signature = Get-AuthenticodeSignature -LiteralPath $setup
+          $signature | Format-List Status,StatusMessage,SignerCertificate | Out-String | Write-Host
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
+            throw 'VS2015 setup executable signature validation failed.'
+          }
+          $log = Join-Path $env:RUNNER_TEMP 'vs2015-setup.log'
+          $process = Start-Process -FilePath $setup -ArgumentList @(
+            '/q', '/norestart', '/NoRefresh', "/Log $log",
+            '/InstallSelectableItems', 'ToolsForWin81_WP80_WP81'
+          ) -Wait -PassThru
+          Write-Host "VS2015 setup exit code: $($process.ExitCode)"
+          if ($process.ExitCode -ne 0) { throw "VS2015 setup failed with exit code $($process.ExitCode)" }
+
+      - name: Verify WP8.1 targets and SDK registration
+        if: ${{ inputs.runtime == 'WP81' }}
+        shell: pwsh
+        run: |
+          $required = @(
+            'C:\Program Files (x86)\MSBuild\14.0\Bin\MSBuild.exe',
+            'C:\Program Files (x86)\MSBuild\Microsoft\WindowsXaml\v14.0\8.1\Microsoft.Windows.UI.Xaml.CSharp.targets',
+            'C:\Program Files (x86)\Microsoft SDKs\WindowsPhoneApp\v8.1'
+          )
+          $missing = @($required | Where-Object { -not (Test-Path -LiteralPath $_) })
+          $missing | ForEach-Object { Write-Error "Missing WP8.1 toolchain path: $_" }
+          if ($missing.Count -gt 0) { throw 'WP8.1 toolchain is incomplete.' }
+
+      - name: Detect toolchain, restore, build and verify unsigned APPX
+        id: build
+        shell: pwsh
+        run: |
+          ./scripts/ci/Build-WindowsPackage.ps1 `
+            -Runtime '${{ matrix.target }}' `
+            -Architecture '${{ matrix.arch }}' `
+            -Configuration Release `
+            -OutputDirectory '${{ runner.temp }}/luma-${{ matrix.target }}-${{ matrix.arch }}'
+
+      - name: Write build report even on failure
+        if: ${{ always() }}
+        shell: pwsh
+        env:
+          BUILD_OUTCOME: ${{ steps.build.outcome == 'success' && 'success' || 'failure' }}
+        run: |
+          ./scripts/ci/Write-BuildReport.ps1 `
+            -Runtime '${{ matrix.target }}' `
+            -Architecture '${{ matrix.arch }}' `
+            -OutputDirectory '${{ runner.temp }}/luma-${{ matrix.target }}-${{ matrix.arch }}' `
+            -Outcome $env:BUILD_OUTCOME
+
+      - name: Upload unsigned APPX, checksums and build report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Luma-${{ matrix.target }}-${{ matrix.arch }}-Release-unsigned
+          path: ${{ runner.temp }}/luma-${{ matrix.target }}-${{ matrix.arch }}/
+          if-no-files-found: error
+          retention-days: 14

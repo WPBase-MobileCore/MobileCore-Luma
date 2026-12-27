@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using LumiaLightroom.MobileCore;
+using LumiaLightroom.Models;
 using LumiaLightroom.Services;
 using MegaApp.Sdk.Uwp;
 using Newtonsoft.Json;
@@ -125,7 +126,7 @@ namespace LumiaLightroom.Services
             var wire = builder.BuildWire();
             PortableCard portable;
             MegaCardEnvelope envelope;
-            string error;
+            string error = null;
             if (!PortableCard.TryParse(wire, registration, out portable) || portable.Link != deepLink ||
                 !DynamicCardProtocol.TryParseCardEnvelope(wire, registration, out envelope, out error))
                 throw new InvalidOperationException("动态卡片校验失败：" + (error ?? "深链不匹配。"));
@@ -486,11 +487,13 @@ namespace LumiaLightroom.Services
             using (var textReader = new StringReader(raw))
             using (var jsonReader = new JsonTextReader(textReader)
             {
-                DateParseHandling = DateParseHandling.None,
-                DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
+                DateParseHandling = DateParseHandling.None
             })
             {
-                return JObject.Load(jsonReader);
+                return JObject.Load(jsonReader, new JsonLoadSettings
+                {
+                    DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
+                });
             }
         }
 
