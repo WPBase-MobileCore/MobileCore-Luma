@@ -1,9 +1,6 @@
 name: WP81 hosted toolchain probe
 
 on:
-  push:
-    branches: [restore-mobilecore-luma]
-    paths: ['.github/workflows/windows-wp81-probe.yml']
   workflow_dispatch:
     inputs:
       install_vs2015:
@@ -41,14 +38,14 @@ jobs:
             phoneTargets = Test-Path 'C:\Program Files (x86)\MSBuild\Microsoft\WindowsXaml\v14.0\8.1\Microsoft.Windows.UI.Xaml.CSharp.targets'
           } | ConvertTo-Json | Tee-Object -FilePath "$env:RUNNER_TEMP\wp81-hosted-before.json"
 
-      - name: Cache official VS2015 Update 3 ISO
-        uses: actions/cache@v4
+      - name: Restore official VS2015 Update 3 ISO
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/vs2015.3.com_enu.iso
           key: wp81-vs2015-iso-bedddfc4-55f4-4748-90a8-ffe38a40e89f-v1
 
       - name: Download official VS2015 Update 3 ISO on cache miss
-        if: ${{ github.event_name == 'push' || inputs.install_vs2015 }}
+        if: ${{ inputs.install_vs2015 }}
         shell: pwsh
         run: |
           $iso = Join-Path $env:RUNNER_TEMP 'vs2015.3.com_enu.iso'
@@ -63,8 +60,15 @@ jobs:
           Write-Host "ISO SHA256: $hash"
           $hash | Set-Content -LiteralPath "$iso.sha256" -Encoding ascii
 
+      - name: Save official VS2015 Update 3 ISO
+        if: ${{ always() && hashFiles(format('{0}/vs2015.3.com_enu.iso', runner.temp)) != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/vs2015.3.com_enu.iso
+          key: wp81-vs2015-iso-bedddfc4-55f4-4748-90a8-ffe38a40e89f-v1
+
       - name: Verify and install VS2015 WP8.1 tools
-        if: ${{ github.event_name == 'push' || inputs.install_vs2015 }}
+        if: ${{ inputs.install_vs2015 }}
         shell: pwsh
         run: |
           $iso = Join-Path $env:RUNNER_TEMP 'vs2015.3.com_enu.iso'

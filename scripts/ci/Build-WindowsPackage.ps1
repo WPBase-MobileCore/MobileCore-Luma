@@ -163,8 +163,8 @@ $dependencyResult = Assert-AssetsDependencies -Contract $Contract -Architecture 
 )
 $dependencyRecords = @($dependencyResult.records)
 $requiredDependencyPatterns = @($dependencyResult.requiredPatterns)
-  $satisfiedDependencies = @($dependencyResult.satisfiedDependencies)
-  $platformFrameworkDependencies = @($dependencyResult.platformFrameworkDependencies)
+$satisfiedDependencies = @($dependencyResult.satisfiedDependencies)
+$platformFrameworkDependencies = @($dependencyResult.platformFrameworkDependencies)
 
 $unsafe = @(Get-ChildItem -LiteralPath $OutputDirectory -Recurse -File |
   Where-Object { $_.Extension -in @('.pfx', '.pvk', '.cer', '.pem') })
@@ -205,5 +205,6 @@ $checksumLines = @($packages | Sort-Object Name | ForEach-Object {
   "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
 })
 [IO.File]::WriteAllLines((Join-Path $packageDirectory 'SHA256SUMS.txt'), $checksumLines, [Text.UTF8Encoding]::new($false))
-Write-Host "Verified $Runtime $Architecture $($Contract.Identity) $($Contract.Version): $($packages.Count) APPX, unsigned, dependencies present."
+$dependencyMessage = if ($Runtime -eq 'UWP') { 'platform frameworks declared' } else { 'dependencies present' }
+Write-Host "Verified $Runtime $Architecture $($Contract.Identity) $($Contract.Version): $($packages.Count) APPX, unsigned, $dependencyMessage."
 $packages | ForEach-Object { Write-Host "APPX: $($_.Name) $((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash)" }
