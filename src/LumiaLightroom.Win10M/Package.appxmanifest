@@ -43,6 +43,6 @@
 
   <Capabilities>
     <uap:Capability Name="picturesLibrary" />
-    <uap:Capability Name="internetClient" />
+    <Capability Name="internetClient" />
   </Capabilities>
 </Package>

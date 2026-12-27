@@ -142,7 +142,7 @@ namespace LumiaLightroom.Services
 
             RequireFields(root, "document", "schemaVersion", "kind", "id", "name",
                 "description", "favorite", "adjustments", "curves");
-            RequireInteger(root, "schemaVersion", PresetDocument.CurrentSchemaVersion,
+            RequireInteger(root, "schemaVersion", "schemaVersion", PresetDocument.CurrentSchemaVersion,
                 PresetDocument.CurrentSchemaVersion);
             string kind = RequireString(root, "kind", "kind");
             if (kind != PresetDocument.KindValue) Fail("kind", "不支持的预设类型。");
@@ -159,7 +159,7 @@ namespace LumiaLightroom.Services
             {
                 AdjustmentField field = AdjustmentFields[i];
                 double value = ReadFiniteNumber(adjustmentsObject, field.Name, "adjustments." + field.Name);
-                if (field.Integer && !IsIntegerToken(adjustmentsObject[field.Name]))
+                if (field.Integer && !IsIntegerToken(adjustmentsObject.Fields[field.Name]))
                     Fail("adjustments." + field.Name, "字段必须为 JSON 整数。");
                 if (value < field.Min || value > field.Max)
                     Fail("adjustments." + field.Name, "字段超出允许范围。");

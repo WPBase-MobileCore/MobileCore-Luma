@@ -9,6 +9,7 @@ using LumiaLightroom.Models;
 using LumiaLightroom.Services;
 using MegaApp.Sdk.Uwp;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Foundation;
 using Windows.Storage.Streams;
 using Windows.UI.Popups;
 using Windows.UI.Xaml;
@@ -27,7 +28,7 @@ namespace LumiaLightroom.Views
         private string _author = "本地预设";
         private LumaPreparedShare _preview;
         private DataTransferManager _shareManager;
-        private EventHandler<DataRequestedEventArgs> _shareHandler;
+        private TypedEventHandler<DataTransferManager, DataRequestedEventArgs> _shareHandler;
         private bool _busy;
         private bool _loadingPresets;
         private bool _initializing = true;
@@ -179,7 +180,7 @@ namespace LumiaLightroom.Views
                     if (_shareHandler != null) _shareManager.DataRequested -= _shareHandler;
                     _shareHandler = (s, args) => args.Request.Data = MegaSystemShare.CreatePackage(envelope);
                     _shareManager.DataRequested += _shareHandler;
-                    _shareManager.ShowShareUI();
+                DataTransferManager.ShowShareUI();
                     StatusText.Text = "已创建 Social 草稿 " + draft.ShareRef + "；系统分享面板已打开。没有自动发布。";
                 }
                 catch (Exception shareError)

@@ -19,7 +19,7 @@ namespace MegaApp.Sdk.Uwp
             // Validate the literal input and its decoded form before URI normalization.
             string decoded;
             try { decoded = Uri.UnescapeDataString(uri); }
-            catch (UriFormatException) { return false; }
+            catch (FormatException) { return false; }
 
             if (decoded.IndexOf("..", StringComparison.Ordinal) >= 0 ||
                 decoded.IndexOf('@') >= 0 || decoded.IndexOf('#') >= 0 ||

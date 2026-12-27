@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using LumiaLightroom.MobileCore;
 using MegaApp.Sdk.Uwp;
+using Windows.ApplicationModel;
 using Windows.Data.Json;
 using Windows.Storage;
 
@@ -69,14 +70,14 @@ namespace LumiaLightroom.Services
             catch (Exception error)
             {
                 var hresult = error.HResult & 0xffff;
-                if (hresult == 0x80070002 || error is JsonException)
+                if (hresult == 0x80070002)
                     return LumaMobileCoreConfig.Disabled("缺少或无法解析 mobilecore.config.json；在线服务已禁用，本地编辑不受影响。");
                 return LumaMobileCoreConfig.Disabled("无法读取 mobilecore.config.json；在线服务已禁用，本地编辑不受影响。");
             }
         }
         private static string Text(JsonObject root, string name)
         {
-            JsonValue value;
+            IJsonValue value;
             return root.TryGetValue(name, out value) && value.ValueType == JsonValueType.String ? value.GetString() : "";
         }
     }

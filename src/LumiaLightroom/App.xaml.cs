@@ -165,7 +165,7 @@ namespace LumiaLightroom
                 if (isCallback)
                 {
                     if (!runtime.Config.IsEnabled) throw new InvalidOperationException(runtime.Config.DisabledReason);
-                    await runtime.CompleteCallbackAsync(uri);
+                    await Services.Wp81MobileCoreRuntime.CompleteCallbackAsync(uri);
                 }
                 object parameter = requestedSection;
                 if (!isCallback)

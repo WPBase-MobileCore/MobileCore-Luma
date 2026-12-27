@@ -14,7 +14,7 @@ namespace MegaApp.Sdk.Uwp
         public async Task<bool> LaunchAsync(Uri authorizationUri)
         {
             if (authorizationUri == null) throw new ArgumentNullException("authorizationUri");
-            if (authorizationUri.Scheme != Uri.UriSchemeHttps || authorizationUri.UserInfo.Length != 0 || authorizationUri.Fragment.Length != 0)
+            if (authorizationUri.Scheme != "https" || authorizationUri.UserInfo.Length != 0 || authorizationUri.Fragment.Length != 0)
                 throw new ArgumentException("OAuth authorization must use HTTPS.", "authorizationUri");
             return await Launcher.LaunchUriAsync(authorizationUri);
         }
@@ -29,7 +29,7 @@ namespace MegaApp.Sdk.Uwp
         private async Task<string> SendAsync(HttpMethod method, string url, string json, string token)
         {
             Uri uri;
-            if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || uri.Scheme != Uri.UriSchemeHttps || !uri.IsDefaultPort || uri.UserInfo.Length != 0 || uri.Fragment.Length != 0)
+            if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || uri.Scheme != "https" || !uri.IsDefaultPort || uri.UserInfo.Length != 0 || uri.Fragment.Length != 0)
                 throw new InvalidOperationException("OAuth endpoint is not an HTTPS origin.");
             using (var request = new HttpRequestMessage(method, uri))
             {

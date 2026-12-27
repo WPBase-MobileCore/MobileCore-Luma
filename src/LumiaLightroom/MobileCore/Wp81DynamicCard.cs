@@ -4,10 +4,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Net;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using LumiaLightroom.MobileCore;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -62,13 +61,10 @@ namespace MegaApp.Sdk.Uwp
         public static string ComputeTemplateHash(string rawTemplateJson)
         {
             if (string.IsNullOrEmpty(rawTemplateJson)) return string.Empty;
-            using (var sha = SHA256.Create())
-            {
-                var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(rawTemplateJson));
-                var sb = new StringBuilder(16);
-                for (var i = 0; i < 8; i++) sb.Append(bytes[i].ToString("x2", CultureInfo.InvariantCulture));
-                return sb.ToString();
-            }
+            var bytes = Wp81Crypto.Sha256(Encoding.UTF8.GetBytes(rawTemplateJson));
+            var sb = new StringBuilder(16);
+            for (var i = 0; i < 8; i++) sb.Append(bytes[i].ToString("x2", CultureInfo.InvariantCulture));
+            return sb.ToString();
         }
 
         public static string ExtractRawJsonObjectProperty(string json, string propertyName)
@@ -442,16 +438,9 @@ namespace MegaApp.Sdk.Uwp
             JObject obj;
             try
             {
-                using (var reader = new JsonTextReader(new StringReader(jsonBody))
-                {
-                    DateParseHandling = DateParseHandling.None,
-                    DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
-                })
-                {
-                    obj = JObject.Load(reader);
-                }
+                obj = Wp81Json.ParseObject(jsonBody);
             }
-            catch (JsonException)
+            catch (JsonReaderException)
             {
                 error = "Malformed card JSON.";
                 return false;
@@ -545,7 +534,7 @@ namespace MegaApp.Sdk.Uwp
         private static bool TryValidateCanonicalEnvelope(JObject obj, out string error)
         {
             error = null;
-            Uri ignoredUri;
+            string ignoredUri;
             if (!OnlyAllowedKeys(obj, out error, "schema_version", "app_id", "card_type_id", "template_version",
                 "template_hash", "content_ref", "payload", "fallback_title", "fallback_url", "actions", "issued_at", "expires_at"))
                 return false;
@@ -796,21 +785,25 @@ namespace MegaApp.Sdk.Uwp
             {
                 return true;
             }
-            IPAddress ip;
-            if (IPAddress.TryParse(host, out ip))
+            if (host.IndexOf(':') >= 0)
             {
-                if (IPAddress.IsLoopback(ip)) return true;
-                var bytes = ip.GetAddressBytes();
-                if (bytes.Length == 4)
-                {
-                    return bytes[0] == 10 || bytes[0] == 127 || bytes[0] == 0 ||
-                        (bytes[0] == 169 && bytes[1] == 254) ||
-                        (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
-                        (bytes[0] == 192 && bytes[1] == 168);
-                }
-                return ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal || ip.IsIPv6Multicast;
+                var normalizedHost = host.ToLowerInvariant();
+                return normalizedHost == "::" || normalizedHost == "::1" ||
+                    normalizedHost.StartsWith("fe80:", StringComparison.Ordinal) ||
+                    normalizedHost.StartsWith("fc", StringComparison.Ordinal) ||
+                    normalizedHost.StartsWith("fd", StringComparison.Ordinal) ||
+                    normalizedHost.StartsWith("ff", StringComparison.Ordinal);
             }
-            return false;
+            var parts = host.Split('.');
+            if (parts.Length != 4) return false;
+            var octets = new int[4];
+            for (var i = 0; i < 4; i++)
+                if (!int.TryParse(parts[i], NumberStyles.None, CultureInfo.InvariantCulture, out octets[i]) || octets[i] > 255)
+                    return false;
+            return octets[0] == 10 || octets[0] == 127 || octets[0] == 0 ||
+                (octets[0] == 169 && octets[1] == 254) ||
+                (octets[0] == 172 && octets[1] >= 16 && octets[1] <= 31) ||
+                (octets[0] == 192 && octets[1] == 168);
         }
 
         private static bool DomainMatches(string host, string[] allowedDomains)
