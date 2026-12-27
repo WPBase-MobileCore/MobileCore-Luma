@@ -61,6 +61,7 @@
 
 - WP8.1 tag `wp81-v0.3.18.6`：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52064712572 。tag 校验与 contracts PASS；runner 标签 FAIL；构建矩阵和签名发布 SKIPPED。
 - UWP tag `uwp-v0.3.18.2`：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52064712252 。tag 校验与 contracts PASS；runner 标签 FAIL；构建矩阵和签名发布 SKIPPED。
+- 增加 signing preflight 后，两个 tag 已移到 `4eb5677` 并重跑：WP8.1 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52065386833 与 UWP https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52065386508 均在 `Validate signing secrets` FAIL，后续构建/签名 SKIPPED，确认 Luma 当前读不到 Store 的 repository secret。
 - 仓库仍只有旧 Release `v0.3.17.0`；本次没有产出 APPX、签名包或新 GitHub Release。
 - 已创建 `release` environment，并限制仅允许 `wp81-v*` / `uwp-v*` tag 部署；Release workflow 已在构建前检查签名 secret。
 - `MobileCore-Store` 仓库有 `UWP_PFX_BASE64` / `UWP_PFX_PASSWORD` 两个 repository secret，但 GitHub 不允许跨仓库读取或复制 secret 值；Luma 当前没有可用的 repository/organization secret。需要维护者将同值 secret 提升为组织 secret 并授权 Luma，或手动复制到 Luma 的 `release` environment。
