@@ -67,8 +67,10 @@ function Assert-NativeExitCode {
 $buildMsbuild = if ($Runtime -eq 'WP81') { Find-MSBuild -RequiredVersion '14.0' } else { Find-MSBuild }
 $restoreMsbuild = $buildMsbuild
 if ($Runtime -eq 'WP81') {
-  # Prefer MSBuild 15 for modern PackageReference restore, but permit a VS2015-only legacy runner.
-  try { $restoreMsbuild = Find-MSBuild -RequiredVersion '15.0' } catch { $restoreMsbuild = $buildMsbuild }
+  # NuGet 8 generates PackageReference restore targets that MSBuild 14 cannot
+  # evaluate. Use the latest MSBuild for restore while pointing WindowsXaml at
+  # the installed VS2015/Phone 8.1 targets.
+  $restoreMsbuild = Find-MSBuild
 }
 $nuget = Find-NuGet
 
@@ -78,15 +80,18 @@ if ($Runtime -eq 'WP81') {
   if (-not (Test-Path -LiteralPath $phoneTargets -PathType Leaf)) {
     throw "Windows Phone 8.1 targets not found: $phoneTargets"
   }
-  $restoreCandidates = @($restoreMsbuild, $buildMsbuild) | Sort-Object -Unique
-  $restoreSucceeded = $false
-  foreach ($candidate in $restoreCandidates) {
-    Write-Host "Restoring WP81 project with $candidate"
-    & $nuget restore $Contract.Project -NonInteractive -MSBuildPath $candidate -Verbosity detailed
-    if ($LASTEXITCODE -eq 0) { $restoreSucceeded = $true; break }
-    Write-Warning "NuGet restore failed with $candidate; trying the next MSBuild toolchain."
+  $previousVisualStudioVersion = $env:VisualStudioVersion
+  $previousMsbuildExtensionsPath = $env:MSBuildExtensionsPath
+  try {
+    $env:VisualStudioVersion = '14.0'
+    $env:MSBuildExtensionsPath = Join-Path ${env:ProgramFiles(x86)} 'MSBuild'
+    Write-Host "Restoring WP81 project with $restoreMsbuild and VS2015 WindowsXaml targets"
+    & $nuget restore $Contract.Project -NonInteractive -MSBuildPath $restoreMsbuild -Verbosity detailed
+    Assert-NativeExitCode 'NuGet restore (WP81)'
+  } finally {
+    $env:VisualStudioVersion = $previousVisualStudioVersion
+    $env:MSBuildExtensionsPath = $previousMsbuildExtensionsPath
   }
-  if (-not $restoreSucceeded) { throw 'NuGet restore (WP81) failed with every available MSBuild toolchain.' }
 } else {
   $uapRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Platforms\UAP'
   $sdkPath = Join-Path $uapRoot $Contract.TargetVersion
