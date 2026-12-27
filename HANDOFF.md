@@ -56,6 +56,7 @@
 - `Require self-hosted runner labels`：FAIL，原因是仓库 runner 标签 API 不可查询/没有可用标签；工作流按设计禁止 hosted fallback。
 - `Prepare independent matrix` 与四架构 `Release unsigned`：SKIPPED，未产生 APPX，不能记录为构建通过。
 - PR 同步 run：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52057574679 。
+- 分享/跨设备修复提交 `69b9696`：push run https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52063819740 与 PR run https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52063823193 均为 contracts PASS、runner 标签 FAIL、矩阵 SKIPPED。
 
 ## 阻塞与未验证
 

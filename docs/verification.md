@@ -50,6 +50,7 @@
 - 分支推送后的实际 Actions run URL 和结果记录在 `HANDOFF.md`；不得把 queued/failed/skipped 写成 build passed。
 
 本分支提交 `f6241fa` 的 push run 为 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52057543390 ：contracts job PASS；runner 标签 job FAIL；matrix prepare 和四个 Windows build job SKIPPED。PR 同步 run 为 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52057574679 。
+分享/跨设备修复提交 `69b9696` 的 push/PR run 为 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52063819740 和 https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52063823193 ：contracts PASS；runner 标签 FAIL；矩阵 SKIPPED。
 
 ## 重新验证命令
 
