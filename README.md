@@ -1,57 +1,134 @@
-# Lumia Lightroom
+# MobileCore Luma（Luma）
 
-A Lightroom-style photo editor for Windows Phone 8.1 Runtime AppX and Windows 10 Mobile,
-built with C#, XAML, and Win2D.
+MobileCore Luma 是面向 **Windows Phone 8.1 Runtime AppX** 与 **Windows 10 Mobile/UWP** 的离线优先照片编辑器。项目保留原有双客户端、共享图像处理引擎和非破坏性编辑能力，没有重写应用。
 
-## Features
+## 功能
 
-- Photo library browsing with camera-roll and all-picture sources
-- Full-screen preview with compare, crop, rotate, and undo
-- Exposure, contrast, highlights, shadows, color, curves, detail, LUT, blur, mosaic, and vignette controls
-- Text and sticker overlay layers
-- JPEG, PNG, and other export options supported by the editor
-- Local works library for exported images
-- Shared Core for photo models, editing services, history, cache, and works storage
-- Separate WP8.1 classic shell and Win10 Mobile shell
+- 相机胶卷 / 全部图片浏览、排序、缩略图与本地作品库
+- 曝光、对比度、光线、色温、色调、饱和度、清晰度、锐化、颗粒和褪色
+- RGB / 红 / 绿 / 蓝曲线、LUT、虚化、自动主体虚化、马赛克和暗角
+- 裁剪、旋转、文字与贴纸图层、撤销 / 重做
+- JPEG / PNG / TIFF 导出和本地作品库
+- 版本化用户预设：保存、编辑、收藏、导入、导出和应用
+- MobileCore 账户、服务发现、更新检查和 Social 卡片分享为可选在线能力；未登录、离线或服务不可用时不影响本地编辑与导出
 
-The two shells intentionally use different XAML trees. The WP8.1 shell keeps the classic
-phone layout and controls; the Win10 Mobile shell restores the original Win10/UWP layout,
-including its denser Fluent-style presentation. They share the backend, but they are built
-and packaged separately because WP8.1 Runtime and UWP are different app runtimes.
+## 双平台架构
 
-The prioritized capability gap list is maintained in [`docs/feature-gap-roadmap.md`](docs/feature-gap-roadmap.md).
+| 项目 | 运行时 | 架构 | 图像库 |
+| --- | --- | --- | --- |
+| `LumiaLightroom.Core` | 共享 `.shproj` | — | 模型、编解码、历史、缓存、处理和预设 |
+| `LumiaLightroom` | Windows Phone 8.1 Runtime AppX | ARM / x86 | `Win2D.win81 1.21.0` |
+| `LumiaLightroom.Win10M` | Windows 10 Mobile / UWP | ARM / x86 | `Win2D.uwp 1.20.0` |
 
-## Build
+两个客户端保留各自的 XAML 树；共享 `TouchSlider` 和关于页通过链接文件复用。WP8.1 Runtime 与 UWP 是不同运行时，不能混用 Manifest 或 AppX。
 
-Open `LumiaLightroom.sln` in Visual Studio 2017 (or VS2015 with the Windows Phone 8.1
-and UWP tools installed). The solution contains:
+## 品牌与升级兼容性
 
-- `LumiaLightroom.Core`: shared `.shproj` backend
-- `LumiaLightroom`: WP8.1 Runtime classic shell
-- `LumiaLightroom.Win10M`: Win10 Mobile/UWP shell
+- 显示名称统一为 **MobileCore Luma**，简称为 **Luma**。
+- 已更新 Splash、商店/磁贴图标、关于页、程序集描述和导出文件名。
+- **未修改** `Identity Name`、`Publisher`、`PhoneProductId`、`PhonePublisherId` 或本地数据目录。
+- WP8.1 包身份保持 `LumiaLightroom.WP81` / `CN=LumiaLightroom`；UWP 保持 `LumiaLightroom.Win10M` / `CN=LumiaLightroom`。
 
-The WP8.1 shell is VS2015/MSBuild 14 compatible and uses C# 6 syntax. The Win10 Mobile shell
-needs the VS2015 UWP tools (or a newer Visual Studio installation) in addition to the phone
-templates. The supported package architectures are `x86` and `ARM`. Select the corresponding shell as the
-startup project when deploying to a phone or emulator; there is no cross-runtime XAML switch
-inside one AppX.
+如果组织证书主题与现有 Publisher 不一致，不能直接换证书或身份发布。应先取得匹配证书，或设计带本地数据迁移的分阶段身份迁移；本分支没有执行身份迁移。
 
-The WP8.1 project uses `Win2D.win81` `1.21.0`. The Win10 Mobile project uses `Win2D.uwp` `1.20.0`
-to retain compatibility with the last W10M release. Build both shells with the VS2017 MSBuild
-toolchain, for example:
+## 启动与稳定性
+
+本分支修复了以下可定位问题：
+
+- UWP 全局按钮样式使用 `Control.CornerRadius`，该 API 自 Windows 10 17763 才存在，会导致 W10M 最终版 15254 在 App 资源解析阶段失败。现改用 `Border.CornerRadius` 模板。
+- UWP 在 `InitializeComponent` 前订阅异常和诊断日志；主题、缓存、图库和在线服务失败不会阻断首页。
+- 崩溃日志串行追加，避免并发写丢失。
+- WP8.1 项目移除不适用的 .NET Native Release 标记。
+- 图库权限被拒绝时显示可直接点按的文件导入回退。
+- 首页内层导航失败显示错误和重试，不再静默空白。
+
+启动日志写入 `LocalState\crash.log`，可通过设备门户取回。日志不得包含令牌、密码或完整授权 URL。
+
+## 触摸交互契约
+
+`Controls/TouchSlider.cs` 是两平台共享实现：
+
+1. 按下只记录手势，不修改数值。
+2. 超过 10 DIP 阈值后锁定主轴；斜向手势采用主轴优先。
+3. 水平拖动才修改参数，垂直手势路由到父级 `ScrollViewer`。
+4. 轨道点击不跳值；鼠标拖动和键盘方向键 / Home / End / PageUp / PageDown 可用。
+5. 跟踪 pointer id、捕获失败、捕获丢失、取消、卸载、多指和编辑世代；撤销或换图后旧手势不能继续写入。
+6. 一次完整拖动只压入一条撤销历史。
+7. 拖动期间使用 720px（虚化 480px）代理图做 leading + trailing 节流预览，停手后恢复完整效果链。
+
+曲线和预览焦点 / 图层拖动也使用 pointer id、移动阈值、捕获检查和单次历史。真机连续纵向滚动验收仍需在 WP8.1 / W10M 设备上执行。
+
+## 用户预设
+
+预设契约位于 [`contracts/luma.preset.schema.json`](contracts/luma.preset.schema.json)，当前为 `schemaVersion=1`：
+
+- 全部支持的标量编辑参数、效果和 4×5 结点 RGB 曲线
+- 名称、描述、收藏和本地 GUID
+- 不包含原图、私人路径、账户凭证或设备标识
+- 严格拒绝未知字段、重复字段、非有限数、越界参数、非法曲线、超限 JSON 和敏感文本
+- 本地存储使用临时文件 + 平台替换 API；导入先验证再保存
+
+## MobileCore 与 Social
+
+运行时通过共享接口隔离平台能力：
+
+- UWP 使用正式 `MobileCore-SDK` 的 OAuth、服务发现、更新和动态卡片接口。
+- WP8.1 不能直接引用 UAP SDK；必须使用兼容协议适配器，不能借用其他应用身份。
+- 最小 OAuth scopes 为 `profile.read`、`content.share`、`offline_access`。
+- 照片和预设卡片使用 DynamicCardProtocol v2、服务端 `share_ref` 和用户确认后的 Social 草稿流程。
+- 图片通过正式媒体上传服务处理，不把完整图片 Base64 放入卡片 JSON。
+- 分享图片通过重新渲染和 JPEG 编码移除敏感 EXIF，尤其是 GPS；本分支未实现元数据保留选项，未来若提供必须显式 opt-in。
+
+**注册阻塞：** 仓库中没有 Luma 已分配的独立 App ID、回调 URI 或协议 URI。请勿猜测或复用其他第一方应用身份。配置示例和注册清单见 [`mobilecore.config.example.json`](mobilecore.config.example.json) 与 [`contracts/luma-app-registration.json`](contracts/luma-app-registration.json)。在维护者完成开发者平台注册前，在线账户 / 分享必须保持明确的未配置状态，本地功能继续可用。
+
+## 构建
+
+推荐使用 GitHub Actions。工作流：
+
+- [`.github/workflows/windows-ci.yml`](.github/workflows/windows-ci.yml)
+- [`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)
+
+矩阵：
+
+| Runtime | 架构 | Runner 标签 |
+| --- | --- | --- |
+| WP8.1 | ARM | `self-hosted`, `Windows`, `legacy` |
+| WP8.1 | x86 | `self-hosted`, `Windows`, `legacy` |
+| Windows 10 Mobile / UWP | ARM | `self-hosted`, `Windows`, `UWP-2017` |
+| Windows 10 Mobile / UWP | x86 | `self-hosted`, `Windows`, `UWP-2017` |
+
+Runner 必须预装对应 Visual Studio / MSBuild、Windows Phone 8.1 targets、UAP 10.0.19041.0、NuGet 和 .NET Native。`legacy` 需要 VS2015 / MSBuild 14、Phone 8.1 targets 与 NuGet 5.8+（可用 VS2017 x86 MSBuild 做 PackageReference 还原）；`UWP-2017` 需要 VS2017 x86 MSBuild、UWP 工作负载、UAP 19041 与 .NET Native。工作流不会回退到假定具备 WP8.1 工具链的 GitHub Hosted Runner。
+
+CI 验证 NuGet 还原、AppX Manifest、包身份、签名状态、依赖 APPX、主程序与 Win2D/VCLibs 原生 DLL 的 PE 架构，以及 UWP Release 的 .NET Native Framework/Runtime 依赖。产物包含独立 APPX、依赖包、`SHA256SUMS.txt`、`verification.json` 和构建报告。
+
+本地 Windows 示例：
 
 ```powershell
-MSBuild LumiaLightroom.sln /t:Rebuild /p:Configuration=Debug /p:Platform=ARM
+MSBuild src\LumiaLightroom.Win10M\LumiaLightroom.Win10M.csproj /t:Rebuild /p:Configuration=Release /p:Platform=ARM /p:AppxPackageSigningEnabled=false
 ```
 
-To generate local debug AppX packages, build each shell with
-`GenerateAppxPackageOnBuild=true`. The packages are unsigned because the original development
-certificate is not checked in; install the matching debug VCLibs dependency on a test device.
+WP8.1 必须使用 VS2015 / MSBuild 14 的 Phone 8.1 targets。签名证书和密码只通过受保护的 CI Secrets 注入，不得提交到仓库。
 
-The signing certificate is intentionally excluded from source control. Visual Studio can create a
-local development certificate, or set `PackageCertificateKeyFile` to a certificate available on
-the build machine before packaging.
+## 测试
+
+可在 Linux 执行的轻量检查：
+
+```bash
+python3 tests/validate_repository.py
+python3 tests/validate_csharp_syntax.py
+python3 scripts/ci/validate_workflows.py
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+这些检查**不代表** Windows 编译、APPX 安装、真机启动、OAuth 或 Social 端到端测试已经通过。真实结果与未验证项见 [`HANDOFF.md`](HANDOFF.md) 和 [`docs/verification.md`](docs/verification.md)。
+
+## 兼容性说明
+
+- WP8.1 最低系统保持 `6.3.1`。
+- UWP `TargetPlatformMinVersion` 保持 `10.0.15063.0`，目标 SDK 保持 `10.0.19041.0`。
+- 没有在 W10M 15254 上验证前，不宣称已降低最低系统要求。
+- 详见 [`docs/compatibility.md`](docs/compatibility.md)。
 
 ## License
 
-No license has been selected yet.
+项目尚未选择开源许可证。第三方组件遵循各自许可证。

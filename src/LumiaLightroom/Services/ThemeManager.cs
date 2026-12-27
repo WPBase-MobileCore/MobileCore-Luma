@@ -26,11 +26,18 @@ namespace LumiaLightroom.Services
 
         public static void Initialize()
         {
-            object saved = ApplicationData.Current.LocalSettings.Values[ThemeSetting];
-            AppTheme theme;
-            if (saved is string && System.Enum.TryParse((string)saved, out theme))
+            try
             {
-                Current = theme;
+                object saved = ApplicationData.Current.LocalSettings.Values[ThemeSetting];
+                AppTheme theme;
+                if (saved is string && System.Enum.TryParse((string)saved, out theme))
+                {
+                    Current = theme;
+                }
+            }
+            catch (Exception ex)
+            {
+                CrashLog.Write("ThemeManager.LocalSettings", ex);
             }
             Apply(Current, false);
         }
@@ -45,7 +52,14 @@ namespace LumiaLightroom.Services
             Current = theme;
             if (persist)
             {
-                ApplicationData.Current.LocalSettings.Values[ThemeSetting] = theme.ToString();
+                try
+                {
+                    ApplicationData.Current.LocalSettings.Values[ThemeSetting] = theme.ToString();
+                }
+                catch (Exception ex)
+                {
+                    CrashLog.Write("ThemeManager.Persist", ex);
+                }
             }
 
             if (theme == AppTheme.Classic)
@@ -84,10 +98,19 @@ namespace LumiaLightroom.Services
 
         private static void SetBrush(string key, Color color)
         {
-            SolidColorBrush brush = Application.Current.Resources[key] as SolidColorBrush;
-            if (brush != null)
+            try
             {
-                brush.Color = color;
+                SolidColorBrush brush = Application.Current == null
+                    ? null
+                    : Application.Current.Resources[key] as SolidColorBrush;
+                if (brush != null)
+                {
+                    brush.Color = color;
+                }
+            }
+            catch (Exception ex)
+            {
+                CrashLog.Write("ThemeManager.SetBrush", ex);
             }
         }
 
@@ -97,6 +120,19 @@ namespace LumiaLightroom.Services
         public static void ApplyVisuals(DependencyObject root)
         {
             if (root == null) return;
+
+            try
+            {
+                ApplyVisualsCore(root);
+            }
+            catch (Exception ex)
+            {
+                CrashLog.Write("ThemeManager.ApplyVisuals", ex);
+            }
+        }
+
+        private static void ApplyVisualsCore(DependencyObject root)
+        {
 
             var element = root as FrameworkElement;
             string marker = element != null ? element.Tag as string : null;
@@ -130,7 +166,13 @@ namespace LumiaLightroom.Services
             {
                 string templateKey = Current == AppTheme.Win10
                     ? "Win10ButtonTemplate" : "ClassicButtonTemplate";
-                button.Template = Application.Current.Resources[templateKey] as ControlTemplate;
+                ControlTemplate template = Application.Current == null
+                    ? null
+                    : Application.Current.Resources[templateKey] as ControlTemplate;
+                if (template != null)
+                {
+                    button.Template = template;
+                }
                 button.Padding = Current == AppTheme.Win10
                     ? new Thickness(14, 8, 14, 8)
                     : new Thickness(16, 9, 16, 9);
@@ -148,7 +190,7 @@ namespace LumiaLightroom.Services
             int count = VisualTreeHelper.GetChildrenCount(root);
             for (int i = 0; i < count; i++)
             {
-                ApplyVisuals(VisualTreeHelper.GetChild(root, i));
+                ApplyVisualsCore(VisualTreeHelper.GetChild(root, i));
             }
         }
     }

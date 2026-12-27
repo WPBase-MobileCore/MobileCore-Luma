@@ -10,6 +10,7 @@ using Windows.Storage.Pickers;
 using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
 
@@ -30,6 +31,7 @@ namespace LumiaLightroom.Views
         private bool _newestFirst = true;
         private bool _loading;
         private int _loadGeneration;
+        private bool _canImportFromEmptyText;
 
         public LibraryPage()
         {
@@ -38,6 +40,7 @@ namespace LumiaLightroom.Views
             UpdateViewModeButtons();
             UpdateSourceButtons();
             UpdateSortButton();
+            EmptyText.Tapped += OnEmptyTextTapped;
             Loaded += OnPageLoaded;
             Loaded += (s, e) =>
             {
@@ -87,6 +90,8 @@ namespace LumiaLightroom.Views
                 foreach (Photo p in source) _allPhotos.Add(p);
             }
             ApplySortAndBind();
+            _canImportFromEmptyText = false;
+            EmptyText.Foreground = (SolidColorBrush)Application.Current.Resources["TextSecondaryBrush"];
             EmptyText.Visibility = Photos.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             if (Photos.Count == 0)
             {
@@ -124,20 +129,34 @@ namespace LumiaLightroom.Views
             catch (UnauthorizedAccessException ex)
             {
                 App.LogCrash("ReloadAsync.Unauthorized", ex);
-                EmptyText.Text = "没有图片库权限。请到系统设置 → 隐私 → 图片，允许本应用访问，或直接点「导入照片」。";
-                EmptyText.Visibility = Visibility.Visible;
+                ShowImportFallback("没有图片库权限。可到系统设置 → 隐私 → 图片中允许本应用访问。");
             }
             catch (Exception ex)
             {
                 App.LogCrash("ReloadAsync", ex);
-                EmptyText.Text = "无法访问图库，可直接点右上角「导入照片」。\n" + ex.Message;
-                EmptyText.Visibility = Visibility.Visible;
+                ShowImportFallback("无法访问图库：" + ex.Message);
             }
             finally
             {
                 _loading = false;
                 UpdateSourceButtons();
                 UpdateSortButton();
+            }
+        }
+
+        private void ShowImportFallback(string message)
+        {
+            _canImportFromEmptyText = true;
+            EmptyText.Text = message + "\n\n点这里直接导入照片（无需图库权限）。";
+            EmptyText.Foreground = (SolidColorBrush)Application.Current.Resources["AccentBrush"];
+            EmptyText.Visibility = Visibility.Visible;
+        }
+
+        private void OnEmptyTextTapped(object sender, TappedRoutedEventArgs e)
+        {
+            if (_canImportFromEmptyText)
+            {
+                OnImportClick(EmptyText, new RoutedEventArgs());
             }
         }
 

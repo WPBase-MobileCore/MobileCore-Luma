@@ -1,0 +1,44 @@
+<UserControl
+    x:Class="LumiaLightroom.Views.AboutPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollMode="Auto" HorizontalScrollMode="Disabled">
+        <StackPanel Margin="20,12,20,28" MaxWidth="720">
+            <TextBlock Text="MobileCore Luma" FontSize="30" FontWeight="Light"
+                       Foreground="{StaticResource TextPrimaryBrush}" />
+            <TextBlock x:Name="VersionText" Margin="0,4,0,16" FontSize="14"
+                       Foreground="{StaticResource TextSecondaryBrush}" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="离线优先的照片编辑器" FontSize="18"
+                               Foreground="{StaticResource TextPrimaryBrush}" />
+                    <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" FontSize="14"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Text="Luma 保留 Windows Phone 8.1 Runtime 与 Windows 10 Mobile/UWP 双客户端和共享图像处理引擎。账户、服务发现与 Social 分享是可选在线能力；未登录或网络不可用时，本地编辑、预设和导出仍可使用。" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="升级与数据" FontSize="18" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" FontSize="14"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Text="本次品牌迁移保留原有 Package Identity、Publisher、PhoneProductId 和本地数据位置。安装升级请使用与设备和原版本匹配的签名包。" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="开源与生态" FontSize="18" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <HyperlinkButton Content="MobileCore-Luma 仓库" Margin="0,8,0,0"
+                                     Click="OnRepositoryClick"
+                                     HorizontalContentAlignment="Left" />
+                    <HyperlinkButton Content="MobileCore 文档" Margin="0,4,0,0"
+                                     Click="OnDocsClick"
+                                     HorizontalContentAlignment="Left" />
+                    <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" FontSize="12"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Text="项目尚未选择开源许可证。第三方组件遵循各自许可证。" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

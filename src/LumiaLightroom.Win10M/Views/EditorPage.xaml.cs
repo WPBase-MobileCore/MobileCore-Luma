@@ -17,6 +17,9 @@ namespace LumiaLightroom.Views
     {
         private bool _cropMode;
         private EditSnapshot _cropBefore;
+        private long _cropGeneration;
+        private long _lastEditGeneration;
+        private bool _subscribed;
         private int _activeToolIndex = -1; // -1 表示没有展开工具面板
         private bool _effectsLoaded;
         private bool _layersLoaded;
@@ -34,13 +37,20 @@ namespace LumiaLightroom.Views
         {
             InitializeComponent();
             NavigationCacheMode = NavigationCacheMode.Required;
+            SizeChanged += OnPageSizeChanged;
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
-            PhotoSession.Current.History.Changed += OnHistoryChanged;
+            if (!_subscribed)
+            {
+                PhotoSession.Current.History.Changed += OnHistoryChanged;
+                PhotoSession.Current.SourceChanged += OnSessionSourceChanged;
+                _subscribed = true;
+            }
+            _lastEditGeneration = PhotoSession.Current.EditGeneration;
             UpdateUndoButton();
             // 缓存页再次进入时强制刷新预览（导入可能发生在本页缓存期间）
             Preview?.Invalidate();
@@ -48,7 +58,20 @@ namespace LumiaLightroom.Views
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
-            PhotoSession.Current.History.Changed -= OnHistoryChanged;
+            Preview?.CancelInteractions();
+            if (_subscribed)
+            {
+                PhotoSession.Current.History.Changed -= OnHistoryChanged;
+                PhotoSession.Current.SourceChanged -= OnSessionSourceChanged;
+                _subscribed = false;
+            }
+        }
+
+        private void OnSessionSourceChanged(object sender, EventArgs e)
+        {
+            Preview?.CancelInteractions();
+            _lastEditGeneration = PhotoSession.Current.EditGeneration;
+            if (_cropMode) ExitCropMode();
         }
 
         protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -83,6 +106,7 @@ namespace LumiaLightroom.Views
 
         private void ResetToPreviewState()
         {
+            Preview?.CancelInteractions();
             if (_cropMode) ExitCropMode();
             _activeToolIndex = -1;
             ToolContentPanel.Height = 0;
@@ -101,7 +125,17 @@ namespace LumiaLightroom.Views
             UpdateTabButtonStates();
         }
 
-        private void OnHistoryChanged(object sender, EventArgs e) => UpdateUndoButton();
+        private void OnHistoryChanged(object sender, EventArgs e)
+        {
+            long generation = PhotoSession.Current.EditGeneration;
+            if (_lastEditGeneration != generation)
+            {
+                _lastEditGeneration = generation;
+                Preview?.CancelInteractions();
+                if (_cropMode) ExitCropMode();
+            }
+            UpdateUndoButton();
+        }
 
         private void UpdateUndoButton()
         {
@@ -137,6 +171,7 @@ namespace LumiaLightroom.Views
         /// </summary>
         private void ExpandToolPanel(int tabIndex)
         {
+            Preview?.CancelInteractions();
             bool panelWasVisible = ToolContentPanel.Visibility == Visibility.Visible;
             _activeToolIndex = tabIndex;
 
@@ -197,6 +232,7 @@ namespace LumiaLightroom.Views
         /// </summary>
         private void CollapseToolPanel()
         {
+            Preview?.CancelInteractions();
             _activeToolIndex = -1;
             StartPanelAnimation(0, closing: true);
             EditPageContent.Visibility = Visibility.Collapsed;
@@ -401,8 +437,10 @@ namespace LumiaLightroom.Views
         private void OnCropButtonClick(object sender, RoutedEventArgs e)
         {
             if (_cropMode) return;
+            Preview?.CancelInteractions();
             _cropMode = true;
             _cropBefore = EditHistory.Capture(PhotoSession.Current);
+            _cropGeneration = PhotoSession.Current.EditGeneration;
 
             // 裁剪框针对当前已经裁剪后的画面；应用时把草稿合并回现有边距
             Preview.BeginCrop();
@@ -422,6 +460,7 @@ namespace LumiaLightroom.Views
 
         private void OnCropResetClick(object sender, RoutedEventArgs e)
         {
+            Preview?.CancelInteractions();
             Preview.BeginCrop();
         }
 
@@ -433,6 +472,12 @@ namespace LumiaLightroom.Views
         private void OnCropApplyClick(object sender, RoutedEventArgs e)
         {
             if (!_cropMode) return;
+            Preview?.CancelInteractions();
+            if (_cropGeneration != PhotoSession.Current.EditGeneration)
+            {
+                ExitCropMode();
+                return;
+            }
             CropChangedEventArgs draft = Preview.GetCropDraft();
             var adj = PhotoSession.Current.Adjust;
 
@@ -458,23 +503,23 @@ namespace LumiaLightroom.Views
             adj.FocusX = 0.5;
             adj.FocusY = 0.5;
             ExitCropMode();
-            PhotoSession.Current.InvalidatePreview();
         }
 
         private void ExitCropMode()
         {
+            Preview?.CancelInteractions();
             _cropMode = false;
             _cropBefore = null;
             Preview.CancelCrop();
             CropBar.Visibility = Visibility.Collapsed;
             EditorCommandBar.IsHitTestVisible = true;
-            Preview.Invalidate();
         }
 
         private void OnCropRatioClick(object sender, RoutedEventArgs e)
         {
             MenuFlyoutItem item = sender as MenuFlyoutItem;
             if (item == null || item.Tag == null) return;
+            Preview?.CancelInteractions();
             string tag = item.Tag as string ?? item.Tag.ToString();
             ApplyCenteredCrop(tag);
         }
@@ -485,6 +530,7 @@ namespace LumiaLightroom.Views
         /// </summary>
         private void ApplyCenteredCrop(string ratioTag)
         {
+            Preview?.CancelInteractions();
             PhotoSession.Current.PushHistory();
             var adj = PhotoSession.Current.Adjust;
 
@@ -557,16 +603,29 @@ namespace LumiaLightroom.Views
 
         private void OnUndoClick(object sender, RoutedEventArgs e)
         {
+            Preview?.CancelInteractions();
+            if (_cropMode) ExitCropMode();
             if (PhotoSession.Current.Undo(PresetData.LutPresets))
             {
-                Preview.Invalidate();
+                UpdateUndoButton();
             }
         }
 
         private void OnAutoEnhanceClick(object sender, RoutedEventArgs e)
         {
-            PhotoSession.Current.PushHistory();
+            Preview?.CancelInteractions();
             var adj = PhotoSession.Current.Adjust;
+            if (Math.Abs(adj.Exposure - 8) < 0.0001 &&
+                Math.Abs(adj.Contrast - 12) < 0.0001 &&
+                Math.Abs(adj.Highlights + 10) < 0.0001 &&
+                Math.Abs(adj.Shadows - 12) < 0.0001 &&
+                Math.Abs(adj.Vibrance - 18) < 0.0001 &&
+                Math.Abs(adj.Clarity - 10) < 0.0001 &&
+                Math.Abs(adj.Sharpness - 15) < 0.0001)
+            {
+                return;
+            }
+            PhotoSession.Current.PushHistory();
             adj.Exposure = 8;
             adj.Contrast = 12;
             adj.Highlights = -10;
@@ -574,17 +633,21 @@ namespace LumiaLightroom.Views
             adj.Vibrance = 18;
             adj.Clarity = 10;
             adj.Sharpness = 15;
+            PhotoSession.Current.InvalidatePreview();
         }
 
         private void OnRotateClick(object sender, RoutedEventArgs e)
         {
+            Preview?.CancelInteractions();
             PhotoSession.Current.PushHistory();
             var adj = PhotoSession.Current.Adjust;
             adj.RotationSteps = (adj.RotationSteps + 1) % 4;
+            PhotoSession.Current.InvalidatePreview();
         }
 
         private void OnResetClick(object sender, RoutedEventArgs e)
         {
+            Preview?.CancelInteractions();
             PhotoSession.Current.PushHistory();
             var session = PhotoSession.Current;
             session.Adjust.Reset();
@@ -597,13 +660,6 @@ namespace LumiaLightroom.Views
         }
 
         // ---- 尺寸变化处理 ----
-
-        protected override void OnApplyTemplate()
-        {
-            base.OnApplyTemplate();
-            // 监听尺寸变化，调整工具面板高度
-            SizeChanged += OnPageSizeChanged;
-        }
 
         private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
         {

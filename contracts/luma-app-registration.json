@@ -1,0 +1,160 @@
+{
+  "_notice": "开发者平台提交草稿，不是已登记证明。app_id、developer_id、created_at、updated_at 和 status 只能由平台签发；不得把本地 app slug 当作平台 ClientId。模板必须按 compact 原文登记，服务端若重排需按实际返回文本重算 template_hash。",
+  "submission_status": "not_submitted",
+  "server_record": null,
+  "template_hashes": {
+    "luma.photo": "27d93e150349245b",
+    "luma.preset": "5d18facfaac4ae2c"
+  },
+  "request": {
+    "name": "MobileCore Luma",
+    "version": "1.0.0",
+    "icon_url": null,
+    "callback_uris": [
+      "luma://auth/callback"
+    ],
+    "protocol_uris": [
+      "luma://"
+    ],
+    "scopes": [
+      { "scope": "profile.read", "required": false, "description": "显示当前 MobileCore 账户。" },
+      { "scope": "content.share", "required": false, "description": "仅在用户预览并确认后创建照片或预设分享草稿。" },
+      { "scope": "offline_access", "required": false, "description": "在设备保护的 DurableTokenStore 中保存刷新令牌。" }
+    ],
+    "definitions": {
+      "privacy": {
+        "activity_sharing_default": false,
+        "history_sharing_default": false
+      },
+      "allowed_domains": [
+        "mobilecore.win"
+      ],
+      "card_action_policies": {
+        "luma.photo": [
+          { "action_id": "open", "kind": "open_app", "allowed_schemes": ["luma"], "fallback_web": false },
+          { "action_id": "web", "kind": "open_url", "allowed_domains": ["mobilecore.win"], "fallback_web": true }
+        ],
+        "luma.preset": [
+          { "action_id": "open", "kind": "open_app", "allowed_schemes": ["luma"], "fallback_web": false },
+          { "action_id": "import", "kind": "open_app", "allowed_schemes": ["luma"], "fallback_web": false }
+        ]
+      },
+      "activity_types": [],
+      "content_types": [
+        {
+          "content_type_id": "luma.photo.content",
+          "display_name": "Luma 照片",
+          "payload_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "description", "details", "preview_image_url", "resolution", "source"],
+            "properties": {
+              "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "description": { "type": "string", "maxLength": 2000 },
+              "details": { "type": "string", "maxLength": 12000 },
+              "preview_image_url": { "type": "string", "format": "uri" },
+              "full_image_url": { "type": "string", "format": "uri" },
+              "resolution": { "type": "string", "maxLength": 64 },
+              "source": { "const": "Luma" },
+              "optional_preset": { "type": "string", "maxLength": 200 }
+            }
+          }
+        },
+        {
+          "content_type_id": "luma.preset.content",
+          "display_name": "Luma 预设",
+          "payload_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "description", "details", "author", "parameter_summary"],
+            "properties": {
+              "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "description": { "type": "string", "maxLength": 2000 },
+              "details": { "type": "string", "maxLength": 12000 },
+              "author": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "parameter_summary": { "type": "string", "maxLength": 1000 },
+              "preview_image_url": { "type": "string", "format": "uri" }
+            }
+          }
+        }
+      ],
+      "card_types": [
+        {
+          "card_type_id": "luma.photo",
+          "display_name": "Luma 照片",
+          "content_type_id": "luma.photo.content",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "description", "details", "preview_image_url", "resolution", "source"],
+            "properties": {
+              "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "description": { "type": "string", "maxLength": 2000 },
+              "details": { "type": "string", "maxLength": 12000 },
+              "preview_image_url": { "type": "string", "format": "uri" },
+              "full_image_url": { "type": "string", "format": "uri" },
+              "resolution": { "type": "string", "maxLength": 64 },
+              "source": { "const": "Luma" },
+              "optional_preset": { "type": "string", "maxLength": 200 }
+            }
+          },
+          "template": {
+            "template_id": "luma.photo.card",
+            "version": "1.0.0",
+            "protocol_version": 2,
+            "nodes": [
+              { "type": "image", "field": "preview_image_url", "aspect": "wide", "fit": "cover", "radius": "md", "alt": "照片预览" },
+              { "type": "text", "field": "title", "style": "title" },
+              { "type": "text", "field": "description", "style": "body" },
+              {
+                "type": "grid", "columns": 2, "spacing": 8,
+                "children": [
+                  { "type": "key_value", "label": "分辨率", "field": "resolution" },
+                  { "type": "text", "text": "来源：Luma", "style": "caption" }
+                ]
+              },
+              {
+                "type": "grid", "columns": 2, "spacing": 8,
+                "children": [
+                  { "type": "action", "action_id": "open", "style": "primary", "label": "在 Luma 打开", "icon": "open" },
+                  { "type": "action", "action_id": "web", "style": "secondary", "label": "查看网页", "icon": "link" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "card_type_id": "luma.preset",
+          "display_name": "Luma 预设",
+          "content_type_id": "luma.preset.content",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "description", "details", "author", "parameter_summary"],
+            "properties": {
+              "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "description": { "type": "string", "maxLength": 2000 },
+              "details": { "type": "string", "maxLength": 12000 },
+              "author": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "parameter_summary": { "type": "string", "maxLength": 1000 },
+              "preview_image_url": { "type": "string", "format": "uri" }
+            }
+          },
+          "template": {
+            "template_id": "luma.preset.card",
+            "version": "1.0.0",
+            "protocol_version": 2,
+            "nodes": [
+              { "type": "text", "field": "title", "style": "title" },
+              { "type": "text", "field": "description", "style": "body" },
+              { "type": "key_value", "label": "作者", "field": "author" },
+              { "type": "key_value", "label": "参数摘要", "field": "parameter_summary", "max_lines": 3 },
+              { "type": "action", "action_id": "open", "style": "primary", "label": "在 Luma 打开", "icon": "open" },
+              { "type": "action", "action_id": "import", "style": "secondary", "label": "导入预设", "icon": "download" }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

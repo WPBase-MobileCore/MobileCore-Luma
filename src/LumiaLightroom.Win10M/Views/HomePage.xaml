@@ -45,6 +45,34 @@
                                            VerticalAlignment="Center" FontSize="14"/>
                             </StackPanel>
                         </ListViewItem>
+                        <ListViewItem Tag="presets" Padding="12,12">
+                            <StackPanel Orientation="Horizontal">
+                                <SymbolIcon Symbol="FavoriteStar" Width="24"/>
+                                <TextBlock Text="预设" Margin="16,0,0,0"
+                                           VerticalAlignment="Center" FontSize="14"/>
+                            </StackPanel>
+                        </ListViewItem>
+                        <ListViewItem Tag="about" Padding="12,12">
+                            <StackPanel Orientation="Horizontal">
+                                <SymbolIcon Symbol="Setting" Width="24"/>
+                                <TextBlock Text="关于" Margin="16,0,0,0"
+                                           VerticalAlignment="Center" FontSize="14"/>
+                            </StackPanel>
+                        </ListViewItem>
+                        <ListViewItem Tag="account" Padding="12,12">
+                            <StackPanel Orientation="Horizontal">
+                                <SymbolIcon Symbol="Contact" Width="24"/>
+                                <TextBlock Text="MobileCore 账户" Margin="16,0,0,0"
+                                           VerticalAlignment="Center" FontSize="14"/>
+                            </StackPanel>
+                        </ListViewItem>
+                        <ListViewItem Tag="share" Padding="12,12">
+                            <StackPanel Orientation="Horizontal">
+                                <SymbolIcon Symbol="Share" Width="24"/>
+                                <TextBlock Text="分享到 Social" Margin="16,0,0,0"
+                                           VerticalAlignment="Center" FontSize="14"/>
+                            </StackPanel>
+                        </ListViewItem>
                     </ListView>
                 </Grid>
             </SplitView.Pane>
@@ -57,7 +85,7 @@
                     </Grid.RowDefinitions>
                     <Grid Grid.Row="0" Height="52"
                           Background="{StaticResource SurfaceAltBrush}">
-                        <TextBlock Text="Lumia Lightroom"
+                        <TextBlock Text="MobileCore Luma"
                                    Margin="20,0,0,0"
                                    VerticalAlignment="Center"
                                    FontSize="20" FontWeight="SemiBold"

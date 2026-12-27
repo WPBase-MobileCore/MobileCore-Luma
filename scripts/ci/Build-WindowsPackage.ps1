@@ -1,0 +1,176 @@
+[CmdletBinding()]
+param(
+  [Parameter(Mandatory = $true)][ValidateSet('WP81', 'UWP')][string]$Runtime,
+  [Parameter(Mandatory = $true)][ValidateSet('ARM', 'x86')][string]$Architecture,
+  [Parameter(Mandatory = $true)][ValidateSet('Release')][string]$Configuration = 'Release',
+  [Parameter(Mandatory = $true)][string]$OutputDirectory
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$env:MSBUILDDISABLENODEREUSE = '1'
+. (Join-Path $PSScriptRoot 'Package-Contract.ps1')
+$RepositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
+$Contract = Get-LumaContract -Runtime $Runtime -RepositoryRoot $RepositoryRoot
+if (-not $env:RUNNER_LABELS -or (@($env:RUNNER_LABELS -split ',' | Where-Object { $_.Trim() -ieq $Contract.RequiredRunnerLabel }).Count -eq 0)) {
+  throw "Required runner label '$($Contract.RequiredRunnerLabel)' is absent"
+}
+$OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
+New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
+
+function Find-NuGet {
+  $command = Get-Command nuget -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($command) { return $command.Source }
+  $candidates = @(
+    (Join-Path $env:ProgramFiles 'NuGet\nuget.exe'),
+    (Join-Path ${env:ProgramFiles(x86)} 'NuGet\nuget.exe')
+  )
+  foreach ($candidate in $candidates) {
+    if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+  }
+  throw 'nuget.exe was not found. The legacy runner must provide NuGet 5.8+ (actions/setup-nuget is also acceptable).'
+}
+
+function Find-MSBuild {
+  param([string]$RequiredVersion)
+  $candidates = [Collections.Generic.List[string]]::new()
+  if ($env:MSBUILD_PATH) {
+    if (-not (Test-Path -LiteralPath $env:MSBUILD_PATH -PathType Leaf)) { throw "MSBUILD_PATH does not exist: $env:MSBUILD_PATH" }
+    if ([IO.Path]::GetFileName($env:MSBUILD_PATH) -ine 'MSBuild.exe') { throw 'MSBUILD_PATH must point to MSBuild.exe' }
+    $candidates.Add($env:MSBUILD_PATH)
+  }
+  $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+  if (Test-Path -LiteralPath $vswhere -PathType Leaf) {
+    $arguments = @('-latest', '-products', '*', '-requires', 'Microsoft.Component.MSBuild', '-find', 'MSBuild\**\Bin\MSBuild.exe')
+    if ($RequiredVersion) { $arguments += @('-version', $RequiredVersion) }
+    $found = & $vswhere @arguments
+    if ($LASTEXITCODE -ne 0) { throw "vswhere failed for MSBuild $RequiredVersion" }
+    foreach ($path in $found) {
+      # Only Bin\MSBuild.exe is the 32-bit toolchain required by these legacy targets.
+      if ($path -match '\\Bin\\MSBuild\.exe$') { $candidates.Add($path) }
+    }
+  }
+  $candidates.Add((Join-Path ${env:ProgramFiles(x86)} 'MSBuild\14.0\Bin\MSBuild.exe'))
+  foreach ($candidate in ($candidates | Sort-Object -Unique)) {
+    if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+  }
+  if ($RequiredVersion -eq '14.0') {
+    # VS2017 x86 MSBuild can evaluate the v14.0 Phone targets when VisualStudioVersion=14.0.
+    $fallback = Find-MSBuild -RequiredVersion '15.0'
+    if ($fallback) { return $fallback }
+  }
+  throw "No x86 MSBuild$(if ($RequiredVersion) { " $RequiredVersion" }) found. Install the required Visual Studio workload on the labeled runner."
+}
+
+function Assert-NativeExitCode {
+  param([string]$Operation)
+  if ($LASTEXITCODE -ne 0) { throw "$Operation failed with exit code $LASTEXITCODE" }
+}
+
+$buildMsbuild = Find-MSBuild -RequiredVersion $(if ($Runtime -eq 'WP81') { '14.0' } else { '15.0' })
+$restoreMsbuild = $buildMsbuild
+if ($Runtime -eq 'WP81') {
+  # Prefer MSBuild 15 for modern PackageReference restore, but permit a VS2015-only legacy runner.
+  try { $restoreMsbuild = Find-MSBuild -RequiredVersion '15.0' } catch { $restoreMsbuild = $buildMsbuild }
+}
+$nuget = Find-NuGet
+
+if ($Runtime -eq 'WP81') {
+  $phoneTargets = Join-Path ${env:MSBuildExtensionsPath} 'Microsoft\WindowsXaml\v14.0\8.1\Microsoft.Windows.UI.Xaml.CSharp.targets'
+  if (-not (Test-Path -LiteralPath $phoneTargets -PathType Leaf)) {
+    throw "Windows Phone 8.1 targets not found: $phoneTargets"
+  }
+  & $nuget restore $Contract.Project -NonInteractive -MSBuildPath $restoreMsbuild `
+    -Properties 'VisualStudioVersion=14.0' -Verbosity detailed
+  Assert-NativeExitCode 'NuGet restore (WP81)'
+} else {
+  $uapRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Platforms\UAP'
+  $sdkPath = Join-Path $uapRoot $Contract.TargetVersion
+  if (-not (Test-Path -LiteralPath (Join-Path $sdkPath 'Platform.xml') -PathType Leaf)) {
+    throw "Required UAP SDK $($Contract.TargetVersion) is not installed at $sdkPath. Do not substitute a different SDK silently."
+  }
+  & $buildMsbuild $Contract.Project /restore /nologo /v:minimal /m:1 `
+    /p:Configuration=$Configuration /p:Platform=$Architecture `
+    /p:TargetPlatformVersion=$($Contract.TargetVersion) `
+    /p:AppxPackageSigningEnabled=false
+  Assert-NativeExitCode 'MSBuild restore (UWP)'
+}
+
+$packageDirectory = Join-Path $OutputDirectory 'packages'
+New-Item -ItemType Directory -Path $packageDirectory -Force | Out-Null
+$buildArguments = @(
+  $Contract.Project, '/t:Rebuild', '/nologo', '/v:minimal', '/m:1',
+  "/p:Configuration=$Configuration", "/p:Platform=$Architecture",
+  '/p:AppxPackageSigningEnabled=false', '/p:GenerateAppxPackageOnBuild=true',
+  '/p:AppxBundle=Never', '/p:UapAppxPackageBuildMode=CI',
+  "/p:AppxPackageDir=$packageDirectory"
+)
+if ($Runtime -eq 'WP81') {
+  $buildArguments += '/p:VisualStudioVersion=14.0'
+} else {
+  $buildArguments += "/p:TargetPlatformVersion=$($Contract.TargetVersion)"
+}
+& $buildMsbuild @buildArguments
+Assert-NativeExitCode "Build $Runtime $Architecture"
+
+$packages = @(Get-ChildItem -LiteralPath $packageDirectory -Recurse -File -Filter '*.appx' | Sort-Object Name)
+if ($packages.Count -eq 0) { throw 'Build completed without producing any APPX packages' }
+$main = @($packages | Where-Object { $_.BaseName.StartsWith($Contract.Identity + '_', [StringComparison]::OrdinalIgnoreCase) })
+if ($main.Count -ne 1) { throw "Expected one main APPX for $($Contract.Identity) $Architecture, found $($main.Count)" }
+$records = @()
+$mainRecord = Assert-AppxPackage -Contract $Contract -Path $main[0].FullName -Architecture $Architecture -IsMain -RequireUnsigned
+$records += $mainRecord
+foreach ($package in $packages) {
+  if ($package.FullName -ne $main[0].FullName) {
+    $records += Assert-AppxPackage -Contract $Contract -Path $package.FullName -Architecture $Architecture -RequireUnsigned
+  }
+}
+$dependencyResult = Assert-AssetsDependencies -Contract $Contract -Architecture $Architecture -Packages @(
+  $packages | ForEach-Object {
+    [pscustomobject]@{ path = $_.FullName; name = $_.Name; main = ($_.FullName -eq $main[0].FullName) }
+  }
+)
+$dependencyRecords = @($dependencyResult.records)
+$requiredDependencyPatterns = @($dependencyResult.requiredPatterns)
+$satisfiedDependencies = @($dependencyResult.satisfiedDependencies)
+
+$unsafe = @(Get-ChildItem -LiteralPath $OutputDirectory -Recurse -File |
+  Where-Object { $_.Extension -in @('.pfx', '.pvk', '.cer', '.pem') })
+if ($unsafe.Count -gt 0) { throw "Signing material must not be uploaded by CI: $($unsafe.Name -join ', ')" }
+$verification = [ordered]@{
+  schemaVersion = 1
+  status = 'passed'
+  runtime = $Runtime
+  architecture = $Architecture
+  configuration = $Configuration
+  generatedAtUtc = [DateTime]::UtcNow.ToString('o')
+  sourceCommit = $env:GITHUB_SHA
+  runner = [ordered]@{
+    name = $env:RUNNER_NAME
+    labels = @($env:RUNNER_LABELS -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    requiredLabel = $Contract.RequiredRunnerLabel
+  }
+  project = $Contract.ProjectRelative
+  identity = $Contract.Identity
+  publisher = $Contract.Publisher
+  version = $Contract.Version
+  minimumSystem = $Contract.ExpectedMinimum
+  targetSdk = $Contract.TargetVersion
+  msbuild = $buildMsbuild
+  restoreMsbuild = $restoreMsbuild
+  nuget = $nuget
+  dependencyPatternsVerified = @($requiredDependencyPatterns | Sort-Object -Unique)
+  satisfiedDependencies = $satisfiedDependencies
+  packages = $records
+  dependencies = $dependencyRecords
+  unsigned = $true
+  deviceValidation = 'not-run'
+}
+$verificationPath = Join-Path $OutputDirectory 'verification.json'
+[IO.File]::WriteAllText($verificationPath, ($verification | ConvertTo-Json -Depth 10), [Text.UTF8Encoding]::new($false))
+$checksumLines = @($packages | Sort-Object Name | ForEach-Object {
+  "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
+})
+[IO.File]::WriteAllLines((Join-Path $packageDirectory 'SHA256SUMS.txt'), $checksumLines, [Text.UTF8Encoding]::new($false))
+Write-Host "Verified $Runtime $Architecture $($Contract.Identity) $($Contract.Version): $($packages.Count) APPX, unsigned, dependencies present."
+$packages | ForEach-Object { Write-Host "APPX: $($_.Name) $((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash)" }

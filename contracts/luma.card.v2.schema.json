@@ -1,0 +1,181 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:luma:luma.card.v2.schema",
+  "title": "MegaApp SDK Dynamic Card Protocol v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["template_id", "version", "protocol_version", "nodes"],
+  "properties": {
+    "template_id": { "type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$" },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "protocol_version": { "const": 2 },
+    "nodes": {
+      "type": "array", "minItems": 1, "maxItems": 20,
+      "items": { "$ref": "#/definitions/node" }
+    }
+  },
+  "definitions": {
+    "binding": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$" },
+    "textValue": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "shortText": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "httpsUrl": {
+      "type": "string", "format": "uri", "minLength": 11, "maxLength": 2048,
+      "pattern": "^https://[^/?#@]+(?:[/?#][^\\s]*)?$"
+    },
+    "node": {
+      "oneOf": [
+        { "$ref": "#/definitions/text" },
+        { "$ref": "#/definitions/image" },
+        { "$ref": "#/definitions/badge" },
+        { "$ref": "#/definitions/progress" },
+        { "$ref": "#/definitions/divider" },
+        { "$ref": "#/definitions/spacer" },
+        { "$ref": "#/definitions/action" },
+        { "$ref": "#/definitions/keyValue" },
+        { "$ref": "#/definitions/metric" },
+        { "$ref": "#/definitions/icon" },
+        { "$ref": "#/definitions/avatar" },
+        { "$ref": "#/definitions/imageGallery" },
+        { "$ref": "#/definitions/stack" },
+        { "$ref": "#/definitions/grid" }
+      ]
+    },
+    "text": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "text" }, "field": { "$ref": "#/definitions/binding" },
+        "text": { "$ref": "#/definitions/textValue" }, "style": { "type": "string", "maxLength": 32 },
+        "max_lines": { "type": "integer", "minimum": 1 }, "weight": { "type": "string", "maxLength": 32 },
+        "tone": { "type": "string", "maxLength": 32 }, "align": { "type": "string", "maxLength": 32 },
+        "prefix": { "type": "string", "maxLength": 120 }, "suffix": { "type": "string", "maxLength": 120 }
+      },
+      "anyOf": [{ "required": ["field"] }, { "required": ["text"] }]
+    },
+    "image": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "image" }, "field": { "$ref": "#/definitions/binding" },
+        "url": { "$ref": "#/definitions/httpsUrl" }, "style": { "type": "string", "maxLength": 32 },
+        "aspect": { "type": "string", "maxLength": 32 }, "fit": { "type": "string", "maxLength": 32 },
+        "radius": { "type": "string", "maxLength": 32 }, "alt": { "type": "string", "maxLength": 200 },
+        "alt_field": { "$ref": "#/definitions/binding" }
+      },
+      "anyOf": [{ "required": ["field"] }, { "required": ["url"] }]
+    },
+    "badge": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "tone"],
+      "properties": {
+        "type": { "const": "badge" }, "field": { "$ref": "#/definitions/binding" },
+        "text": { "$ref": "#/definitions/shortText" }, "style": { "type": "string", "maxLength": 32 },
+        "tone": { "type": "string", "maxLength": 32 }
+      },
+      "anyOf": [{ "required": ["field"] }, { "required": ["text"] }]
+    },
+    "progress": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "min", "max", "tone"],
+      "properties": {
+        "type": { "const": "progress" }, "field": { "$ref": "#/definitions/binding" },
+        "value_field": { "$ref": "#/definitions/binding" }, "min": { "type": "number" },
+        "max": { "type": "number" }, "label": { "type": "string", "maxLength": 200 },
+        "label_field": { "$ref": "#/definitions/binding" }, "style": { "type": "string", "maxLength": 32 },
+        "tone": { "type": "string", "maxLength": 32 }
+      },
+      "anyOf": [{ "required": ["field"] }, { "required": ["value_field"] }]
+    },
+    "divider": {
+      "type": "object", "additionalProperties": false, "required": ["type"],
+      "properties": {
+        "type": { "const": "divider" }, "style": { "type": "string", "maxLength": 32 },
+        "spacing": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "spacer": {
+      "type": "object", "additionalProperties": false, "required": ["type"],
+      "properties": { "type": { "const": "spacer" }, "size": { "type": "string", "maxLength": 32 } }
+    },
+    "action": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "action_id", "style"],
+      "properties": {
+        "type": { "const": "action" }, "action_id": { "type": "string", "pattern": "^[a-z][a-z0-9._-]{0,63}$" },
+        "label": { "type": "string", "maxLength": 200 }, "label_field": { "$ref": "#/definitions/binding" },
+        "style": { "type": "string", "maxLength": 32 },
+        "icon": {
+          "enum": ["open", "link", "play", "music", "book", "map", "route", "share", "copy",
+            "store", "star", "info", "download", "chat", "external", "clock", "person",
+            "location", "tag", "check", "warning"]
+        }
+      }
+    },
+    "keyValue": {
+      "type": "object", "additionalProperties": false, "required": ["type"],
+      "properties": {
+        "type": { "const": "key_value" }, "label": { "type": "string", "maxLength": 64 },
+        "label_field": { "$ref": "#/definitions/binding" }, "field": { "$ref": "#/definitions/binding" },
+        "value": { "type": "string", "maxLength": 200 }, "tone": { "type": "string", "maxLength": 32 },
+        "max_lines": { "type": "integer", "minimum": 1 }
+      },
+      "anyOf": [{ "required": ["label"] }, { "required": ["label_field"] }],
+      "allOf": [{ "anyOf": [{ "required": ["field"] }, { "required": ["value"] }] }]
+    },
+    "metric": {
+      "type": "object", "additionalProperties": false, "required": ["type", "tone"],
+      "properties": {
+        "type": { "const": "metric" }, "label": { "type": "string", "maxLength": 64 },
+        "label_field": { "$ref": "#/definitions/binding" }, "field": { "$ref": "#/definitions/binding" },
+        "value": { "type": "string", "maxLength": 64 }, "unit": { "type": "string", "maxLength": 32 },
+        "tone": { "type": "string", "maxLength": 32 }
+      },
+      "anyOf": [{ "required": ["label"] }, { "required": ["label_field"] }],
+      "allOf": [{ "anyOf": [{ "required": ["field"] }, { "required": ["value"] }] }]
+    },
+    "icon": {
+      "type": "object", "additionalProperties": false, "required": ["type", "name", "size", "tone"],
+      "properties": {
+        "type": { "const": "icon" },
+        "name": { "enum": ["open", "link", "play", "music", "book", "map", "route", "share", "copy",
+          "store", "star", "info", "download", "chat", "external", "clock", "person",
+          "location", "tag", "check", "warning"] },
+        "size": { "type": "string", "maxLength": 32 }, "tone": { "type": "string", "maxLength": 32 }
+      }
+    },
+    "avatar": {
+      "type": "object", "additionalProperties": false, "required": ["type", "field", "size"],
+      "properties": {
+        "type": { "const": "avatar" }, "field": { "$ref": "#/definitions/binding" },
+        "url": { "$ref": "#/definitions/httpsUrl" }, "name": { "type": "string", "maxLength": 120 },
+        "name_field": { "$ref": "#/definitions/binding" }, "size": { "type": "string", "maxLength": 32 }
+      }
+    },
+    "imageGallery": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "field", "columns", "aspect", "max_items"],
+      "properties": {
+        "type": { "const": "image_gallery" }, "field": { "$ref": "#/definitions/binding" },
+        "columns": { "type": "integer", "minimum": 1 }, "aspect": { "type": "string", "maxLength": 32 },
+        "max_items": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "stack": {
+      "type": "object", "additionalProperties": false, "required": ["type", "children"],
+      "properties": {
+        "type": { "const": "stack" }, "direction": { "type": "string", "maxLength": 32 },
+        "style": { "type": "string", "maxLength": 32 }, "spacing": { "type": "integer", "minimum": 0 },
+        "align": { "type": "string", "maxLength": 32 }, "padding": { "type": "integer", "minimum": 0 },
+        "children": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/definitions/node" } }
+      }
+    },
+    "grid": {
+      "type": "object", "additionalProperties": false, "required": ["type", "columns", "spacing", "children"],
+      "properties": {
+        "type": { "const": "grid" }, "columns": { "type": "integer", "minimum": 1 },
+        "spacing": { "type": "integer", "minimum": 0 },
+        "children": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/definitions/node" } }
+      }
+    }
+  }
+}

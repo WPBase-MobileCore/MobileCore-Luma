@@ -34,8 +34,9 @@
                                   PointerPressed="OnPointerPressed"
                                   PointerMoved="OnPointerMoved"
                                   PointerReleased="OnPointerReleased"
-                                  PointerCanceled="OnPointerReleased"
-                                  PointerCaptureLost="OnPointerReleased"/>
+                                   PointerCanceled="OnPointerReleased"
+                                   PointerCaptureLost="OnPointerReleased"
+                                   ManipulationMode="None"/>
         </Border>
     </StackPanel>
 </UserControl>

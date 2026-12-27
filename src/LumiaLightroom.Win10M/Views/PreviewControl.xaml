@@ -22,8 +22,9 @@
                                   PointerPressed="OnCanvasPointerPressed"
                                   PointerMoved="OnCanvasPointerMoved"
                                   PointerReleased="OnCanvasPointerReleased"
-                                  PointerCanceled="OnCanvasPointerReleased"
-                                   PointerCaptureLost="OnCanvasPointerReleased"/>
+                                   PointerCanceled="OnCanvasPointerReleased"
+                                   PointerCaptureLost="OnCanvasPointerReleased"
+                                   ManipulationMode="None"/>
         </Border>
         <TextBlock x:Name="PreviewStatus" Text="正在加载照片…" Visibility="Collapsed"
                    Foreground="#D9FFFFFF" FontSize="13"

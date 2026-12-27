@@ -53,7 +53,17 @@ namespace LumiaLightroom.Views
         private const float PreviewMaxEdge = 720f;
 
         /// <summary>本页画布上拖动操作的目标（XAML 里设置）。</summary>
-        public PreviewDragTarget DragTarget { get; set; } = PreviewDragTarget.None;
+        private PreviewDragTarget _dragTarget;
+        public PreviewDragTarget DragTarget
+        {
+            get { return _dragTarget; }
+            set
+            {
+                if (_dragTarget == value) return;
+                _dragTarget = value;
+                EndCanvasDrag();
+            }
+        }
 
         private CanvasBitmap _source;
         /// <summary>降采样预览源（本控件拥有）；小图时为 null，直接用 _source。</summary>
@@ -79,6 +89,7 @@ namespace LumiaLightroom.Views
         private DispatcherTimer _invalidateTimer;
         private DispatcherTimer _settleTimer;
         private bool _previewFast = true;
+        private DateTime _lastFastInvalidate;
 
         // 最近一次绘制的图像区域（用于坐标换算与命中测试）
         private double _dx, _dy, _drawW, _drawH;
@@ -87,6 +98,12 @@ namespace LumiaLightroom.Views
 
         private OverlayLayer _dragLayer;
         private bool _draggingFocus;
+        private uint _pointerId;
+        private Windows.Foundation.Point _pointerStart;
+        private long _pointerGeneration;
+        private bool _pointerCaptured;
+        private bool _pointerHistoryPushed;
+        private PreviewDragTarget _pointerTarget;
 
         // 自由裁剪草稿：拖动期间不修改 AdjustmentSettings，点「应用」时一次提交
         private double _cropDraftLeft;
@@ -141,12 +158,16 @@ namespace LumiaLightroom.Views
             }
             StopInvalidateTimer();
             if (_settleTimer != null) _settleTimer.Stop();
+            EndCanvasDrag();
             // 不 Dispose _source：所有权在 PhotoSession
             _source = null;
             DisposePreviewProxy();
         }
 
         public void Invalidate() => ScheduleInvalidate(immediate: true);
+
+        /// <summary>Cancel any active canvas gesture before a panel/mode change.</summary>
+        public void CancelInteractions() => EndCanvasDrag();
 
         /// <summary>进入自由裁剪模式。草稿相对当前画面，默认覆盖全图。</summary>
         public void BeginCrop()
@@ -184,7 +205,7 @@ namespace LumiaLightroom.Views
             // 拖动中走轻量预览；松手后再出高质量虚化
             _previewFast = true;
             string name = e != null ? e.PropertyName : null;
-            if (name == "BlurMode" || name == "BlurStrength")
+            if (name == "BlurMode")
             {
                 RebuildPreviewProxy();
             }
@@ -313,6 +334,7 @@ namespace LumiaLightroom.Views
             {
                 StopInvalidateTimer();
                 PreviewCanvas.Invalidate();
+                _lastFastInvalidate = DateTime.UtcNow;
                 return;
             }
 
@@ -325,7 +347,14 @@ namespace LumiaLightroom.Views
                 _invalidateTimer.Tick += OnInvalidateTimerTick;
             }
 
-            // 重置计时：持续拖动滑块时只在停手后重绘一次
+            // Leading + trailing throttle: continuous drags repaint at most every
+            // 80 ms, with one final repaint after the last value change.
+            TimeSpan elapsed = DateTime.UtcNow - _lastFastInvalidate;
+            if (elapsed >= TimeSpan.FromMilliseconds(InvalidateDebounceMs))
+            {
+                _lastFastInvalidate = DateTime.UtcNow;
+                PreviewCanvas.Invalidate();
+            }
             _invalidateTimer.Stop();
             _invalidateTimer.Start();
         }
@@ -334,6 +363,7 @@ namespace LumiaLightroom.Views
         {
             StopInvalidateTimer();
             PreviewCanvas.Invalidate();
+            _lastFastInvalidate = DateTime.UtcNow;
         }
 
         private void StopInvalidateTimer()
@@ -489,6 +519,19 @@ namespace LumiaLightroom.Views
 
         private void OnCanvasPointerPressed(object sender, PointerRoutedEventArgs e)
         {
+            if (_pointerId != 0)
+            {
+                EndCanvasDrag();
+                e.Handled = true;
+                return;
+            }
+            if (!e.GetCurrentPoint(PreviewCanvas).Properties.IsLeftButtonPressed) return;
+            _pointerId = e.Pointer.PointerId;
+            _pointerStart = e.GetCurrentPoint(PreviewCanvas).Position;
+            _pointerGeneration = Session.EditGeneration;
+            _pointerTarget = DragTarget;
+            _pointerHistoryPushed = false;
+            _pointerCaptured = false;
             var pt = e.GetCurrentPoint(PreviewCanvas).Position;
             if (DragTarget == PreviewDragTarget.Layers)
             {
@@ -507,7 +550,7 @@ namespace LumiaLightroom.Views
                 Session.NotifyLayerSelectionChanged();
                 if (_dragLayer != null)
                 {
-                    PreviewCanvas.CapturePointer(e.Pointer);
+                    _pointerCaptured = PreviewCanvas.CapturePointer(e.Pointer);
                 }
                 ScheduleInvalidate(immediate: true);
             }
@@ -517,8 +560,7 @@ namespace LumiaLightroom.Views
                 if (adj.BlurMode == 1 || adj.BlurMode == 2)
                 {
                     _draggingFocus = true;
-                    PreviewCanvas.CapturePointer(e.Pointer);
-                    MoveFocus(pt);
+                    _pointerCaptured = PreviewCanvas.CapturePointer(e.Pointer);
                 }
             }
             else if (DragTarget == PreviewDragTarget.Crop)
@@ -526,16 +568,34 @@ namespace LumiaLightroom.Views
                 _cropHandle = HitTestCropHandle(pt);
                 if (_cropHandle != CropHandle.None)
                 {
-                    PreviewCanvas.CapturePointer(e.Pointer);
+                    _pointerCaptured = PreviewCanvas.CapturePointer(e.Pointer);
                     UpdateCropDraft(pt);
                 }
             }
+            if ((_dragLayer != null || _draggingFocus || _cropHandle != CropHandle.None) && !_pointerCaptured)
+            {
+                EndCanvasDrag();
+            }
+            e.Handled = true;
         }
 
         private void OnCanvasPointerMoved(object sender, PointerRoutedEventArgs e)
         {
+            if (_pointerId == 0 || e.Pointer.PointerId != _pointerId) return;
+            if (_pointerGeneration != Session.EditGeneration || _pointerTarget != DragTarget)
+            {
+                EndCanvasDrag();
+                return;
+            }
             if (_dragLayer == null && !_draggingFocus && _cropHandle == CropHandle.None) return;
             var pt = e.GetCurrentPoint(PreviewCanvas).Position;
+            if ((_dragLayer != null || _draggingFocus) &&
+                Math.Abs(pt.X - _pointerStart.X) < 6 && Math.Abs(pt.Y - _pointerStart.Y) < 6) return;
+            if ((_dragLayer != null || _draggingFocus) && !_pointerHistoryPushed)
+            {
+                Session.PushHistory();
+                _pointerHistoryPushed = true;
+            }
             if (_cropHandle != CropHandle.None)
             {
                 UpdateCropDraft(pt);
@@ -554,9 +614,23 @@ namespace LumiaLightroom.Views
 
         private void OnCanvasPointerReleased(object sender, PointerRoutedEventArgs e)
         {
+            if (e.Pointer.PointerId == _pointerId) EndCanvasDrag();
+        }
+
+        private void EndCanvasDrag()
+        {
+            uint pointerId = _pointerId;
+            bool wasCaptured = _pointerCaptured;
+            _pointerId = 0;
+            _pointerCaptured = false;
+            _pointerHistoryPushed = false;
             _dragLayer = null;
             _draggingFocus = false;
             _cropHandle = CropHandle.None;
+            if (wasCaptured && pointerId != 0)
+            {
+                try { PreviewCanvas.ReleasePointerCapture(pointerId); } catch { }
+            }
         }
 
         private CropHandle HitTestCropHandle(Windows.Foundation.Point pt)

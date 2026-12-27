@@ -9,7 +9,7 @@
     mc:Ignorable="d"
     d:DesignHeight="320" d:DesignWidth="400">
     <UserControl.Resources>
-        <Style x:Key="AdjustSlider" TargetType="Slider" BasedOn="{StaticResource AdjustSliderStyle}">
+        <Style x:Key="AdjustSlider" TargetType="controls:TouchSlider" BasedOn="{StaticResource AdjustSliderStyle}">
             <Setter Property="Minimum" Value="-100"/>
             <Setter Property="Maximum" Value="100"/>
             <Setter Property="TickFrequency" Value="1"/>
@@ -26,6 +26,10 @@
     </UserControl.Resources>
     <ScrollViewer VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" ZoomMode="Disabled" IsVerticalRailEnabled="True" IsHorizontalRailEnabled="False" IsDeferredScrollingEnabled="False" ManipulationMode="System,TranslateY">
         <StackPanel Margin="8,4,12,76">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                <Button Content="保存预设" Click="OnSaveUserPresetClick" Margin="0,0,6,0"/>
+                <Button Content="我的预设" Click="OnOpenUserPresetsClick"/>
+            </StackPanel>
             <!-- 滤镜（收编进调色） -->
             <TextBlock Text="滤镜" Style="{StaticResource SectionHeader}" Margin="0,0,0,6"/>
             <ListView x:Name="PresetStrip"

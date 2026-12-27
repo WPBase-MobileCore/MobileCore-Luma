@@ -23,6 +23,9 @@ namespace LumiaLightroom.Services
         /// <summary>编辑撤销栈（换片时清空）。</summary>
         public EditHistory History { get; } = new EditHistory();
 
+        /// <summary>Changes on undo or photo replacement; active pointer gestures must stop.</summary>
+        public long EditGeneration { get; private set; }
+
         /// <summary>当前照片元数据。初始为内置样张。</summary>
         public Photo Photo { get; private set; } = new Photo
         {
@@ -119,6 +122,7 @@ namespace LumiaLightroom.Services
         /// </summary>
         public void SetFile(StorageFile file)
         {
+            EditGeneration++;
             Task<CanvasBitmap> oldTask = _bitmapTask;
             CanvasBitmap oldMask = AutoFocusMask;
 
@@ -195,6 +199,7 @@ namespace LumiaLightroom.Services
         /// <summary>撤销一步；成功返回 true。</summary>
         public bool Undo(System.Collections.Generic.IReadOnlyList<LutPreset> lutCatalog)
         {
+            EditGeneration++;
             EditSnapshot snap = History.Pop();
             if (snap == null) return false;
             EditHistory.Restore(this, snap, lutCatalog);

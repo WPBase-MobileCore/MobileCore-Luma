@@ -71,8 +71,25 @@
   <ItemGroup>
     <Compile Include="App.xaml.cs"><DependentUpon>App.xaml</DependentUpon></Compile>
     <Compile Include="Converters\DoubleStringConverter.cs" />
-    <Compile Include="Controls\TouchSlider.cs" />
+    <Compile Include="..\LumiaLightroom\Controls\TouchSlider.cs">
+      <Link>Controls\TouchSlider.cs</Link>
+    </Compile>
+    <Compile Include="Services\MobileCoreRuntime.cs" />
+    <Compile Include="Services\UwpAccountService.cs" />
+    <Compile Include="Services\UwpUpdateService.cs" />
+    <Compile Include="Services\UwpSocialService.cs" />
+    <Compile Include="Services\UwpResumableMediaUploader.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="..\LumiaLightroom\Views\AboutPage.xaml.cs">
+      <Link>Views\AboutPage.xaml.cs</Link>
+      <DependentUpon>AboutPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="..\LumiaLightroom\Views\PresetPage.xaml.cs">
+      <Link>Views\PresetPage.xaml.cs</Link>
+      <DependentUpon>PresetPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\AccountPage.xaml.cs"><DependentUpon>AccountPage.xaml</DependentUpon></Compile>
+    <Compile Include="Views\SharePage.xaml.cs"><DependentUpon>SharePage.xaml</DependentUpon></Compile>
     <Compile Include="Views\CurveControl.xaml.cs"><DependentUpon>CurveControl.xaml</DependentUpon></Compile>
     <Compile Include="Views\EditorPage.xaml.cs"><DependentUpon>EditorPage.xaml</DependentUpon></Compile>
     <Compile Include="Views\EditPage.xaml.cs"><DependentUpon>EditPage.xaml</DependentUpon></Compile>
@@ -90,6 +107,18 @@
   </ItemGroup>
   <ItemGroup>
     <ApplicationDefinition Include="App.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></ApplicationDefinition>
+    <Page Include="..\LumiaLightroom\Views\AboutPage.xaml">
+      <Link>Views\AboutPage.xaml</Link>
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="..\LumiaLightroom\Views\PresetPage.xaml">
+      <Link>Views\PresetPage.xaml</Link>
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\AccountPage.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
+    <Page Include="Views\SharePage.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\CurveControl.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\EditorPage.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
     <Page Include="Views\EditPage.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
@@ -112,6 +141,7 @@
     <Content Include="..\LumiaLightroom\Assets\StoreLogo.png"><Link>Assets\StoreLogo.png</Link></Content>
     <Content Include="..\LumiaLightroom\Assets\Wide310x150Logo.png"><Link>Assets\Wide310x150Logo.png</Link></Content>
     <Content Include="Properties\Default.rd.xml" />
+    <Content Include="..\..\mobilecore.config.json" Link="mobilecore.config.json" Condition="Exists('..\..\mobilecore.config.json')" />
   </ItemGroup>
 
   <ItemGroup>
@@ -122,6 +152,13 @@
     <PackageReference Include="Win2D.uwp">
       <Version>1.20.0</Version>
     </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\submodules\MobileCore-SDK\src\Clients\MegaApp.Sdk.Uwp\MegaApp.Sdk.Uwp.csproj">
+      <AdditionalProperties>UwpPackageVersion=6.2.14;TargetPlatformVersion=10.0.19041.0;TargetPlatformMinVersion=10.0.15063.0</AdditionalProperties>
+      <SetTargetFramework>TargetPlatformIdentifier=UAP</SetTargetFramework>
+    </ProjectReference>
   </ItemGroup>
 
   <PropertyGroup Condition=" '$(VisualStudioVersion)' == '' or '$(VisualStudioVersion)' &lt; 14.0 ">
