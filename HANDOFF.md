@@ -70,7 +70,9 @@
 - 第五次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52081447073 暴露 `Find-MSBuild` 在 VS2015 安装后仍优先返回 MSBuild 14；已限制 legacy fallback 仅在显式请求 14.0 时使用。
 - 第六次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52084673961 的 NuGet restore 成功，构建在项目解析阶段失败于 MSBuild 14 不支持 attribute 形式 `<Content Link="...">`；已改为子元素。
 - 第七次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52087626220 进入 C# 编译，报告 Newtonsoft.Json、System.Security.Cryptography、`HttpResponseHeaders` 和 Phone picker continuation 类型/引用缺失；已补显式引用与命名空间。
-- 第八次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52090501271 正在运行；未完成前不宣称 WP8.1 APPX 已生成。
+- 第八次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52090501271 进入 C# 编译，报告 WP8.1 WinRT 项目不支持 Silverlight `System.Security.Cryptography` / `Microsoft.Phone` 引用；已改为 WinRT 加密与 activation continuation API。
+- 第九次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52093422256 进一步报告 pointer capture、存储流、分享委托、更新 API 和协议重载差异；已按 WP8.1 WinRT 表面逐项修正。
+- 第十次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52096782282 正在运行；未完成前不宣称 WP8.1 APPX 已生成。
 
 ## Release 尝试结果
 
