@@ -35,15 +35,8 @@ namespace LumiaLightroom.Views
         private CancellationTokenSource _socialCancellation;
         private DataTransferManager _shareManager;
 #if WINDOWS_PHONE_APP
-        private EventHandler<DataRequestedEventArgs> _shareHandler;
-#else
         private TypedEventHandler<DataTransferManager, DataRequestedEventArgs> _shareHandler;
-#endif
-#if WINDOWS_PHONE_APP
-        private static readonly UnicodeEncoding FileEncoding = new UnicodeEncoding(false, false);
-#else
         private static readonly Windows.Storage.Streams.UnicodeEncoding FileEncoding = Windows.Storage.Streams.UnicodeEncoding.Utf8;
-#endif
 
         /// <summary>
         /// Optional host-provided service. UWP uses MobileCoreRuntime.Social when null;
@@ -52,8 +45,8 @@ namespace LumiaLightroom.Views
         public static ILumaSocialService ShareService { get; set; }
 
 #if WINDOWS_PHONE_APP
-        private static Action<StorageFile> _pendingImport;
-        private static Action<StorageFile, string> _pendingExport;
+        private static Func<StorageFile, Task> _pendingImport;
+        private static Func<StorageFile, string, Task> _pendingExport;
         private static string _pendingExportJson;
 #endif
 
@@ -421,21 +414,21 @@ namespace LumiaLightroom.Views
 #if WINDOWS_PHONE_APP
         // Root App.OnActivated forwards all picker activations here, even after process recreation.
         // A different page may have owned the picker; null callbacks make forwarding harmless.
-        public static void ContinueFileOpen(FileOpenPickerContinuationEventArgs args)
+        public static async void ContinueFileOpen(FileOpenPickerContinuationEventArgs args)
         {
-            Action<StorageFile> pending = _pendingImport;
+            Func<StorageFile, Task> pending = _pendingImport;
             _pendingImport = null;
             StorageFile file = args == null ? null : args.Files.Count == 0 ? null : args.Files[0];
-            if (pending != null) pending(file);
+            if (pending != null) await pending(file);
         }
 
-        public static void ContinueFileSave(FileSavePickerContinuationEventArgs args)
+        public static async void ContinueFileSave(FileSavePickerContinuationEventArgs args)
         {
-            Action<StorageFile, string> pending = _pendingExport;
+            Func<StorageFile, string, Task> pending = _pendingExport;
             string json = _pendingExportJson;
             _pendingExport = null;
             _pendingExportJson = null;
-            if (pending != null) pending(args == null ? null : args.File, json);
+            if (pending != null) await pending(args == null ? null : args.File, json);
         }
 
         // Separate helpers keep the JSON outside platform picker state and make the continuation API explicit.
@@ -522,11 +515,7 @@ namespace LumiaLightroom.Views
                     _shareManager = DataTransferManager.GetForCurrentView();
                     _shareHandler = (s, args) => args.Request.Data = MegaSystemShare.CreatePackage(envelope);
                     _shareManager.DataRequested += _shareHandler;
-#if WINDOWS_PHONE_APP
-                    _shareManager.ShowShareUI();
-#else
                     DataTransferManager.ShowShareUI();
-#endif
                     StatusText.Text = "已创建分享草稿 " + draft.ShareRef + "，系统分享面板已打开；不会自动发布。";
                 }
                 catch (Exception shareError)
@@ -576,14 +565,10 @@ namespace LumiaLightroom.Views
         {
 #if WINDOWS_PHONE_APP
             var dialog = new MessageDialog(title + Environment.NewLine + Environment.NewLine + message);
-            bool accepted = false;
-            dialog.Commands.Add(new UICommand(confirmText, command => accepted = true));
-            dialog.Commands.Add(new UICommand("取消"));
             var completion = new TaskCompletionSource<bool>();
-            dialog.Completed += (s, args) =>
-            {
-                completion.TrySetResult(args.Result != UICommandResult.None && accepted);
-            };
+            dialog.Commands.Add(new UICommand(confirmText, command => completion.TrySetResult(true)));
+            dialog.Commands.Add(new UICommand("取消", command => completion.TrySetResult(false)));
+            dialog.Closed += (s, args) => completion.TrySetResult(false);
             dialog.ShowAsync();
             return completion.Task;
 #else

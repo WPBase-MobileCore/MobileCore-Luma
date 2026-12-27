@@ -25,7 +25,7 @@ namespace MegaApp.Sdk.Uwp
                 throw new ArgumentException("The PKCE verifier is invalid.", nameof(verifier));
             }
 
-            return Base64Url(Wp81Crypto.Sha256(Encoding.ASCII.GetBytes(verifier)));
+            return Base64Url(Wp81Crypto.Sha256(Encoding.UTF8.GetBytes(verifier)));
         }
 
         public static bool IsValidVerifier(string verifier)

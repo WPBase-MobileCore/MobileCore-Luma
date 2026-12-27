@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using LumiaLightroom.MobileCore;
 using MegaApp.Sdk.Uwp;
+using Windows.ApplicationModel;
 using Windows.Data.Json;
 using Windows.Storage;
 

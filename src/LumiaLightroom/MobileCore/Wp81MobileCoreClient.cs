@@ -47,7 +47,7 @@ namespace MegaApp.Sdk.Uwp
             var token = await OAuth.GetValidAccessTokenAsync();
             using (var response = await SendAsync(method, path, token, body, cancellationToken))
             {
-                if (response.StatusCode == 401)
+                if ((int)response.StatusCode == 401)
                 {
                     token = await OAuth.RetryUnauthorizedAsync(token);
                     using (var retried = await SendAsync(method, path, token, body, cancellationToken))

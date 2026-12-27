@@ -99,6 +99,7 @@ namespace LumiaLightroom.Views
         private OverlayLayer _dragLayer;
         private bool _draggingFocus;
         private uint _pointerId;
+        private Pointer _activePointer;
         private Windows.Foundation.Point _pointerStart;
         private long _pointerGeneration;
         private bool _pointerCaptured;
@@ -527,6 +528,7 @@ namespace LumiaLightroom.Views
             }
             if (!e.GetCurrentPoint(PreviewCanvas).Properties.IsLeftButtonPressed) return;
             _pointerId = e.Pointer.PointerId;
+            _activePointer = e.Pointer;
             _pointerStart = e.GetCurrentPoint(PreviewCanvas).Position;
             _pointerGeneration = Session.EditGeneration;
             _pointerTarget = DragTarget;
@@ -621,6 +623,7 @@ namespace LumiaLightroom.Views
         {
             uint pointerId = _pointerId;
             bool wasCaptured = _pointerCaptured;
+            Pointer activePointer = _activePointer;
             _pointerId = 0;
             _pointerCaptured = false;
             _pointerHistoryPushed = false;
@@ -629,8 +632,9 @@ namespace LumiaLightroom.Views
             _cropHandle = CropHandle.None;
             if (wasCaptured && pointerId != 0)
             {
-                try { PreviewCanvas.ReleasePointerCapture(pointerId); } catch { }
+                try { if (activePointer != null) PreviewCanvas.ReleasePointerCapture(activePointer); } catch { }
             }
+            _activePointer = null;
         }
 
         private CropHandle HitTestCropHandle(Windows.Foundation.Point pt)

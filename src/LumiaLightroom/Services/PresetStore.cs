@@ -20,11 +20,7 @@ namespace LumiaLightroom.Services
         public const string FileExtension = ".luma.json";
         private const string TemporaryExtension = ".tmp";
         private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
-#if WINDOWS_PHONE_APP
-        private static readonly UnicodeEncoding FileEncoding = new UnicodeEncoding(false, false);
-#else
         private static readonly Windows.Storage.Streams.UnicodeEncoding FileEncoding = Windows.Storage.Streams.UnicodeEncoding.Utf8;
-#endif
 
         private PresetStore() { }
 

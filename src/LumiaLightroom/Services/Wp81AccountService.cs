@@ -23,8 +23,8 @@ namespace LumiaLightroom.Services
             try
             {
                 var user = await _client.GetUserInfoAsync();
-                return new LumaAccountSnapshot { IsSignedIn = true, DisplayName = string.IsNullOrWhiteSpace(user.DisplayName) ? user.UserName : user.DisplayName,
-                    UserName = user.UserName, Subject = user.Subject };
+                return new LumaAccountSnapshot { IsSignedIn = true, DisplayName = string.IsNullOrWhiteSpace(user.DisplayName) ? user.Username : user.DisplayName,
+                    UserName = user.Username, Subject = user.Subject };
             }
             catch (OAuthClientException error) when (error.Code == "not_authenticated") { return new LumaAccountSnapshot(); }
         }

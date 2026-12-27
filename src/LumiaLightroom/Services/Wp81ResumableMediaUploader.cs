@@ -31,7 +31,7 @@ namespace LumiaLightroom.Services
             if (progress != null) progress.Report(0);
             using (var stream = await source.OpenReadAsync(cancellationToken))
             {
-                if (!stream.CanSeek || stream.Length != source.Length) throw new InvalidDataException("Selected photo is not a stable seekable stream.");
+                if (!stream.CanSeek || stream.Length != source.Length) throw new IOException("Selected photo is not a stable seekable stream.");
                 string digest;
                 digest = Wp81Crypto.Sha256Hex(stream);
                 stream.Position = 0;
@@ -61,7 +61,7 @@ namespace LumiaLightroom.Services
                             var next = await SendAsync<UploadState>(HttpMethod.Put, path + "?offset=" + offset.ToString(CultureInfo.InvariantCulture), token,
                                 null, bytes, chunkHash, 0, cancellationToken);
                             ValidateState(next, source.Length, state.Id);
-                            if (next.Offset < offset + count) throw new InvalidDataException("Upload offset did not advance.");
+                            if (next.Offset < offset + count) throw new IOException("Upload offset did not advance.");
                             state = next;
                         }
                         catch (Wp81MediaHttpException error) when (error.StatusCode == 409)
@@ -75,7 +75,7 @@ namespace LumiaLightroom.Services
                     if (result == null || result.Id == Guid.Empty || result.SizeBytes != source.Length || string.IsNullOrWhiteSpace(result.Url) ||
                         !DynamicCardProtocol.IsSafeHttpsUrl(result.Url, AllowedHosts) ||
                         (!string.IsNullOrWhiteSpace(result.ThumbnailUrl) && !DynamicCardProtocol.IsSafeHttpsUrl(result.ThumbnailUrl, AllowedHosts)))
-                        throw new InvalidDataException("MobileCore media receipt is invalid.");
+                        throw new IOException("MobileCore media receipt is invalid.");
                     if (progress != null) progress.Report(100);
                     return new LumaMediaUploadResult { MediaId = result.Id.ToString("D"), Url = result.Url, ThumbnailUrl = result.ThumbnailUrl,
                         ContentType = result.ContentType, SizeBytes = result.SizeBytes };
@@ -115,7 +115,7 @@ namespace LumiaLightroom.Services
                         {
                             var text = response.Content == null ? "" : await response.Content.ReadAsStringAsync();
                             if (!response.IsSuccessStatusCode) throw new Wp81MediaHttpException((int)response.StatusCode, response.Headers.RetryAfter, text);
-                            if (text.Length > 65536) throw new InvalidDataException("Upload response exceeds 64 KiB.");
+                            if (text.Length > 65536) throw new IOException("Upload response exceeds 64 KiB.");
                             return string.IsNullOrWhiteSpace(text) ? default(T) : JsonConvert.DeserializeObject<T>(text);
                         }
                     }
@@ -142,16 +142,16 @@ namespace LumiaLightroom.Services
             return value;
         }
         private static bool IsTransient(Wp81MediaHttpException error) { return error.StatusCode == 408 || error.StatusCode == 429 || error.StatusCode >= 500; }
-        private static async Task DelayAsync(HttpResponseHeaders headers, int attempt, CancellationToken ct)
+        private static async Task DelayAsync(RetryConditionHeaderValue retryAfter, int attempt, CancellationToken ct)
         {
             var seconds = 0;
-            if (headers != null && headers.RetryAfter != null)
+            if (retryAfter != null)
             {
-                var delta = headers.RetryAfter.Delta;
+                var delta = retryAfter.Delta;
                 if (delta.HasValue) seconds = Math.Max(0, (int)delta.Value.TotalSeconds);
                 else
                 {
-                    var date = headers.RetryAfter.Date;
+                    var date = retryAfter.Date;
                     if (date.HasValue) seconds = Math.Max(0, (int)(date.Value - DateTimeOffset.UtcNow).TotalSeconds);
                 }
             }
@@ -161,7 +161,7 @@ namespace LumiaLightroom.Services
         {
             if (state == null || state.Id == Guid.Empty || state.Size != size || (expectedId.HasValue && state.Id != expectedId.Value) ||
                 state.ChunkBytes <= 0 || state.ChunkBytes > MaximumChunk || state.Offset < 0 || state.Offset > size ||
-                (state.Offset != size && state.Offset % state.ChunkBytes != 0)) throw new InvalidDataException("MobileCore upload session is invalid.");
+                (state.Offset != size && state.Offset % state.ChunkBytes != 0)) throw new IOException("MobileCore upload session is invalid.");
         }
         private static async Task ReadExactlyAsync(Stream stream, byte[] buffer, int count, CancellationToken ct)
         {
@@ -195,8 +195,8 @@ namespace LumiaLightroom.Services
     internal sealed class Wp81MediaHttpException : Exception
     {
         public int StatusCode { get; private set; }
-        public System.Net.Http.Headers.HttpResponseHeaders RetryAfter { get; private set; }
-        public Wp81MediaHttpException(int statusCode, System.Net.Http.Headers.HttpResponseHeaders retryAfter, string body)
+        public RetryConditionHeaderValue RetryAfter { get; private set; }
+        public Wp81MediaHttpException(int statusCode, RetryConditionHeaderValue retryAfter, string body)
             : base("MobileCore media upload failed (HTTP " + statusCode + ").") { StatusCode = statusCode; RetryAfter = retryAfter; }
     }
 }

@@ -1,7 +1,7 @@
 // WP8.1 ports of SDK IOAuthTokenStore/IOAuthAuthorizationStore/PasswordVault stores.
 // Credential resources and payload fields intentionally match the official SDK.
 using System;
-using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Windows.Security.Credentials;
@@ -41,6 +41,7 @@ namespace MegaApp.Sdk.Uwp
     public sealed class PasswordVaultTokenStore : IOAuthTokenStore, IOAuthTokenStoreLock
     {
         private const string UserName = "current-user";
+        private static readonly SemaphoreSlim Gate = new SemaphoreSlim(1, 1);
         private readonly string _resource;
         public PasswordVaultTokenStore(string clientId)
         {
@@ -49,12 +50,8 @@ namespace MegaApp.Sdk.Uwp
         }
         public async Task<IDisposable> AcquireAsync()
         {
-            var path = Path.Combine(ApplicationData.Current.LocalFolder.Path, "mobilecore-oauth.lock");
-            for (var attempt = 0; ; attempt++)
-            {
-                try { return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-                catch (IOException error) when ((error.HResult & 0xffff) == 32 && attempt < 100) { await Task.Delay(100); }
-            }
+            await Gate.WaitAsync();
+            return new GateReleaser();
         }
         public Task<OAuthTokenSet> LoadAsync()
         {
@@ -95,6 +92,11 @@ namespace MegaApp.Sdk.Uwp
             }
             public OAuthTokenSet ToTokenSet()
             { return new OAuthTokenSet(AccessToken, TokenType, ExpiresIn, RefreshToken, Scope, ConsentId, ExpiresAtUtc); }
+        }
+
+        private sealed class GateReleaser : IDisposable
+        {
+            public void Dispose() { Gate.Release(); }
         }
     }
 

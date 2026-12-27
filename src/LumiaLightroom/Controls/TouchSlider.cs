@@ -1,9 +1,9 @@
 using System;
 using LumiaLightroom.Services;
 #if WINDOWS_PHONE_APP
-using Windows.Devices.Input;
-#else
 using Windows.UI.Input;
+#else
+using Windows.Devices.Input;
 #endif
 using Windows.Foundation;
 using Windows.UI.Xaml;
@@ -72,7 +72,7 @@ namespace LumiaLightroom.Controls
         public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
             nameof(Value), typeof(double), typeof(TouchSlider),
 #if WINDOWS_PHONE_APP
-            new PropertyMetadata(0.0, OnValueChanged, CoerceValue));
+            new PropertyMetadata(0.0, OnValueChanged));
 #else
             new PropertyMetadata(0.0, OnValueChanged));
 #endif
@@ -159,6 +159,12 @@ namespace LumiaLightroom.Controls
             var slider = (TouchSlider)sender;
             double oldValue = (double)args.OldValue;
             double newValue = (double)args.NewValue;
+            double coerced = (double)CoerceValue(slider, newValue);
+            if (coerced != newValue)
+            {
+                slider.Value = coerced;
+                return;
+            }
             slider.ValueChanged?.Invoke(slider, new ValueChangedEventArgs(oldValue, newValue));
             slider.UpdateVisuals();
         }
@@ -186,12 +192,7 @@ namespace LumiaLightroom.Controls
             _scrollViewer = FindParentScrollViewer(this);
             _scrollStart = _scrollViewer?.VerticalOffset ?? 0;
             _gesture = GestureState.Pending;
-#if WINDOWS_PHONE_APP
-            CapturePointer(_pointerId);
-            _captured = true;
-#else
             _captured = CapturePointer(e.Pointer);
-#endif
             if (!_captured)
             {
                 EndGesture(_pointerId, false);
@@ -291,11 +292,7 @@ namespace LumiaLightroom.Controls
             _scrollViewer = null;
             if (wasCaptured && pointerId != 0)
             {
-#if WINDOWS_PHONE_APP
-                try { ReleasePointerCapture(pointerId); } catch { }
-#else
                 try { if (_activePointer != null) ReleasePointerCapture(_activePointer); } catch { }
-#endif
             }
             _activePointer = null;
         }

@@ -25,6 +25,7 @@ namespace LumiaLightroom.Views
 
         private int _channel;      // 0=RGB 1=R 2=G 3=B
         private uint _pointerId;
+        private Pointer _activePointer;
         private int _pendingIndex = -1;
         private int _dragIndex = -1;
         private Windows.Foundation.Point _startPoint;
@@ -167,6 +168,7 @@ namespace LumiaLightroom.Views
             if (_pendingIndex >= 0)
             {
                 _pointerId = e.Pointer.PointerId;
+                _activePointer = e.Pointer;
                 _startPoint = pt;
                 _startCurveValue = CurrentCurve[_pendingIndex];
                 _editGeneration = Session.EditGeneration;
@@ -230,6 +232,7 @@ namespace LumiaLightroom.Views
         {
             uint pointerId = _pointerId;
             bool wasCaptured = _captured;
+            Pointer activePointer = _activePointer;
             _pointerId = 0;
             _pendingIndex = -1;
             _dragIndex = -1;
@@ -239,8 +242,9 @@ namespace LumiaLightroom.Views
             _captured = false;
             if (wasCaptured && pointerId != 0)
             {
-                try { CurveCanvas.ReleasePointerCapture(pointerId); } catch { }
+                try { if (activePointer != null) CurveCanvas.ReleasePointerCapture(activePointer); } catch { }
             }
+            _activePointer = null;
         }
 
         private void ApplyDrag(double screenY)

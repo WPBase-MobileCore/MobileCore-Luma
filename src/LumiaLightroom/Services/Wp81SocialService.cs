@@ -49,7 +49,7 @@ namespace LumiaLightroom.Services
                 throw new ArgumentException("分享内容 id 必须是非空 GUID。");
             var cardType = LumaSharePolicy.CardType(content.Kind);
             var registration = await _client.GetCardTypeAsync(_config.ClientId, cardType,
-                DynamicCardProtocol.SupportedProtocolVersion, null, cancellationToken);
+                null, cancellationToken);
             if (registration == null || registration.AppId != _config.ClientId || registration.CardTypeId != cardType)
                 throw new InvalidOperationException("服务端未注册 " + cardType + "，请先完成开发者平台登记。");
             if (content.Kind == LumaShareKind.Photo)
@@ -335,7 +335,7 @@ namespace LumiaLightroom.Services
             if (!Guid.TryParseExact(resolved.Card.ContentRef.ProviderContentId ?? "", "D", out contentId) || contentId == Guid.Empty)
                 throw new InvalidOperationException("分享内容 id 无效。");
             var registration = await _client.GetCardTypeAsync(_config.ClientId, cardTypeId,
-                DynamicCardProtocol.SupportedProtocolVersion, resolved.Card.TemplateVersion, cancellationToken);
+                resolved.Card.TemplateVersion, cancellationToken);
             if (registration == null || registration.AppId != _config.ClientId ||
                 registration.CardTypeId != cardTypeId ||
                 registration.TemplateVersion != resolved.Card.TemplateVersion ||
