@@ -127,7 +127,7 @@ namespace LumiaLightroom.Services
             var wire = builder.BuildWire();
             PortableCard portable;
             MegaCardEnvelope envelope;
-            string error;
+            string error = null;
             if (!PortableCard.TryParse(wire, registration, out portable) || portable.Link != deepLink ||
                 !DynamicCardProtocol.TryParseCardEnvelope(wire, registration, out envelope, out error))
                 throw new InvalidOperationException("动态卡片校验失败：" + (error ?? "深链不匹配。"));

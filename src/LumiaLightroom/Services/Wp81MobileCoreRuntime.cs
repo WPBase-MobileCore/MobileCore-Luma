@@ -77,7 +77,7 @@ namespace LumiaLightroom.Services
         }
         private static string Text(JsonObject root, string name)
         {
-            JsonValue value;
+            IJsonValue value;
             return root.TryGetValue(name, out value) && value.ValueType == JsonValueType.String ? value.GetString() : "";
         }
     }

@@ -569,7 +569,6 @@ namespace LumiaLightroom.Views
             var completion = new TaskCompletionSource<bool>();
             dialog.Commands.Add(new UICommand(confirmText, command => completion.TrySetResult(true)));
             dialog.Commands.Add(new UICommand("取消", command => completion.TrySetResult(false)));
-            dialog.Closed += (s, args) => completion.TrySetResult(false);
             dialog.ShowAsync();
             return completion.Task;
 #else
