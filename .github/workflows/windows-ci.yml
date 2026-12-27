@@ -142,26 +142,23 @@ jobs:
       - name: Detect toolchain, restore, build and verify unsigned APPX
         id: build
         shell: pwsh
-        env:
-          OUTPUT_DIRECTORY: ${{ runner.temp }}/luma-${{ matrix.target }}-${{ matrix.arch }}
         run: |
           ./scripts/ci/Build-WindowsPackage.ps1 `
-            -Runtime $env:RUNTIME `
-            -Architecture $env:ARCHITECTURE `
+            -Runtime '${{ matrix.target }}' `
+            -Architecture '${{ matrix.arch }}' `
             -Configuration Release `
-            -OutputDirectory $env:OUTPUT_DIRECTORY
+            -OutputDirectory '${{ runner.temp }}/luma-${{ matrix.target }}-${{ matrix.arch }}'
 
       - name: Write build report even on failure
         if: ${{ always() }}
         shell: pwsh
         env:
           BUILD_OUTCOME: ${{ steps.build.outcome == 'success' && 'success' || 'failure' }}
-          OUTPUT_DIRECTORY: ${{ runner.temp }}/luma-${{ matrix.target }}-${{ matrix.arch }}
         run: |
           ./scripts/ci/Write-BuildReport.ps1 `
-            -Runtime $env:RUNTIME `
-            -Architecture $env:ARCHITECTURE `
-            -OutputDirectory $env:OUTPUT_DIRECTORY `
+            -Runtime '${{ matrix.target }}' `
+            -Architecture '${{ matrix.arch }}' `
+            -OutputDirectory '${{ runner.temp }}/luma-${{ matrix.target }}-${{ matrix.arch }}' `
             -Outcome $env:BUILD_OUTCOME
 
       - name: Upload unsigned APPX, checksums and build report
