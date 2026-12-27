@@ -2,11 +2,10 @@
 
 ## 分支与 PR
 
-- Luma 分支：`restore-mobilecore-luma`
-- Luma PR：https://github.com/WPBase-MobileCore/MobileCore-Luma/pull/2
-- SDK 修复分支：`fix-dynamic-card-contract`，提交 `eb189a7`
-- SDK PR：https://github.com/WPBase-MobileCore/MobileCore-SDK/pull/8
-- Luma submodule 固定到 SDK 提交 `eb189a7`；合并 SDK PR 后应更新 submodule 到合并后的 main 提交并重新跑契约检查。
+- Luma PR #2 已合并：https://github.com/WPBase-MobileCore/MobileCore-Luma/pull/2 （merge commit `fa4a805`）。
+- SDK PR #8 已合并：https://github.com/WPBase-MobileCore/MobileCore-SDK/pull/8 （merge commit `c2180c8`）。
+- Luma `main` 的 submodule 已固定到 SDK merge commit `c2180c84212c18f7a7ac77c1909b752bc61bb1f1`。
+- 已创建并推送 Release tag：`wp81-v0.3.18.6`、`uwp-v0.3.18.2`；两次受保护 Release 均因缺少 Runner 失败，未生成 Release 或安装包。
 
 ## 已实现
 
@@ -47,16 +46,23 @@
 - `python3 scripts/ci/validate_workflows.py`：PASS。
 - `actionlint 1.7.7`：PASS。
 - `git diff --check`：PASS。
-- SDK schema/`$ref` 静态检查与新增测试源码审查：PASS；未运行 .NET 测试。
+- SDK 桌面协议测试：156 项 PASS（Actions `52064408670`）；UWP ARM/x86 因 Runner 缺失未执行。
 
 ## GitHub Actions 实际结果
 
 - Push run：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52057543390 （提交 `f6241fa`）。
-- `Validate CI contracts and workflow syntax`：PASS（含仓库检查、84 文件 C# 语法/C#6 构造检查、18 项契约测试、actionlint）。
+- `Validate CI contracts and workflow syntax`：PASS（含仓库检查、89 文件 C# 语法/C#6 构造检查、18 项契约测试、actionlint）。
 - `Require self-hosted runner labels`：FAIL，原因是仓库 runner 标签 API 不可查询/没有可用标签；工作流按设计禁止 hosted fallback。
 - `Prepare independent matrix` 与四架构 `Release unsigned`：SKIPPED，未产生 APPX，不能记录为构建通过。
 - PR 同步 run：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52057574679 。
 - 分享/跨设备修复提交 `69b9696`：push run https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52063819740 与 PR run https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52063823193 均为 contracts PASS、runner 标签 FAIL、矩阵 SKIPPED。
+
+## Release 尝试结果
+
+- WP8.1 tag `wp81-v0.3.18.6`：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52064712572 。tag 校验与 contracts PASS；runner 标签 FAIL；构建矩阵和签名发布 SKIPPED。
+- UWP tag `uwp-v0.3.18.2`：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52064712252 。tag 校验与 contracts PASS；runner 标签 FAIL；构建矩阵和签名发布 SKIPPED。
+- 仓库仍只有旧 Release `v0.3.17.0`；本次没有产出 APPX、签名包或新 GitHub Release。
+- 仓库 Actions secrets 为 0，且没有 `release` environment；即使 Runner 就绪，也仍缺 `UWP_PFX_BASE64` / `UWP_PFX_PASSWORD` 和受保护发布环境。
 
 ## 阻塞与未验证
 
@@ -70,9 +76,9 @@
 
 ## 维护者下一步
 
-1. 审查并合并 SDK PR，更新 Luma submodule 指向合并提交。
-2. 在开发者平台提交 `contracts/luma-app-registration.json`，核对服务端返回的模板 compact 原文、哈希、allowed domains 与 open/import/web 策略。
-3. 将平台签发的 ClientId/RedirectUri 写入被 gitignore 的 `mobilecore.config.json`；不要提交凭证。
-4. 配置两个 self-hosted Runner，手动触发分支 CI，下载四个矩阵的 `verification.json`、报告、APPX 和 SHA256。
+1. 在开发者平台提交 `contracts/luma-app-registration.json`，核对服务端返回的模板 compact 原文、哈希、allowed domains 与 open/import/web 策略。
+2. 将平台签发的 ClientId/RedirectUri 写入被 gitignore 的 `mobilecore.config.json`；不要提交凭证。
+3. 配置 `legacy` 与 `UWP-2017` self-hosted Runner，并创建受保护 `release` environment、配置签名 Secrets。
+4. 重新触发两个已创建 tag 的 Release，下载四个矩阵的 `verification.json`、报告、APPX 和 SHA256。
 5. 在 WP8.1 ARM/x86 与 W10M/UWP ARM/x86 上执行兼容性矩阵，重点验证 `system/public` 解析 share、跨设备预设导入、成品图片打开和 WP8.1 系统分享面板。
 6. 证书主题匹配后才能进入 protected release 签名与商店发布流程。
