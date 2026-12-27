@@ -20,6 +20,11 @@ namespace LumiaLightroom.Services
         public const string FileExtension = ".luma.json";
         private const string TemporaryExtension = ".tmp";
         private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
+#if WINDOWS_PHONE_APP
+        private static readonly UnicodeEncoding FileEncoding = new UnicodeEncoding(false, false);
+#else
+        private static readonly Windows.Storage.Streams.UnicodeEncoding FileEncoding = Windows.Storage.Streams.UnicodeEncoding.Utf8;
+#endif
 
         private PresetStore() { }
 
@@ -82,7 +87,7 @@ namespace LumiaLightroom.Services
                 try
                 {
                     temporary = await folder.CreateFileAsync(temporaryName, CreationCollisionOption.FailIfExists);
-                    await FileIO.WriteTextAsync(temporary, json, new UnicodeEncoding(false, false));
+                    await FileIO.WriteTextAsync(temporary, json, FileEncoding);
 
                     // 目标存在时使用平台提供的同目录移动替换；不存在时才允许移动。
                     IReadOnlyList<StorageFile> existing = await folder.GetFilesAsync();
@@ -174,7 +179,7 @@ namespace LumiaLightroom.Services
             ulong size = (await file.GetBasicPropertiesAsync()).Size;
             if (size > (ulong)PresetCodec.MaxJsonBytes)
                 throw new PresetFormatException("document", "预设文件超过 256 KiB。");
-            string json = await FileIO.ReadTextAsync(file, new UnicodeEncoding(false, false));
+            string json = await FileIO.ReadTextAsync(file, FileEncoding);
             if (Encoding.UTF8.GetByteCount(json) > PresetCodec.MaxJsonBytes)
                 throw new PresetFormatException("document", "预设文件超过 256 KiB。");
             return json;

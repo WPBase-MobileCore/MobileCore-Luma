@@ -36,6 +36,11 @@ namespace LumiaLightroom.Views
 #else
         private TypedEventHandler<DataTransferManager, DataRequestedEventArgs> _shareHandler;
 #endif
+#if WINDOWS_PHONE_APP
+        private static readonly UnicodeEncoding FileEncoding = new UnicodeEncoding(false, false);
+#else
+        private static readonly Windows.Storage.Streams.UnicodeEncoding FileEncoding = Windows.Storage.Streams.UnicodeEncoding.Utf8;
+#endif
 
         /// <summary>
         /// Optional host-provided service. UWP uses MobileCoreRuntime.Social when null;
@@ -180,7 +185,7 @@ namespace LumiaLightroom.Views
             page.OpenSaveCurrent(source);
         }
 
-        private void OpenSaveCurrent(AdjustmentSettings source)
+        private async void OpenSaveCurrent(AdjustmentSettings source)
         {
             try
             {
@@ -353,7 +358,7 @@ namespace LumiaLightroom.Views
                 StorageFile file = await picker.PickSaveFileAsync();
                 if (file != null)
                 {
-                    await FileIO.WriteTextAsync(file, json, new UnicodeEncoding(false, false));
+                    await FileIO.WriteTextAsync(file, json, FileEncoding);
                     StatusText.Text = "已导出：" + file.Name;
                 }
 #else
@@ -375,7 +380,7 @@ namespace LumiaLightroom.Views
                 ulong size = (await file.GetBasicPropertiesAsync()).Size;
                 if (size == 0 || size > (ulong)PresetCodec.MaxJsonBytes)
                     throw new PresetFormatException("document", "请选择 1 字节至 256 KiB 的 JSON 文件。");
-                string json = await FileIO.ReadTextAsync(file, new UnicodeEncoding(false, false));
+                string json = await FileIO.ReadTextAsync(file, FileEncoding);
                 if (Encoding.UTF8.GetByteCount(json) > PresetCodec.MaxJsonBytes)
                     throw new PresetFormatException("document", "预设文件超过 256 KiB。");
                 PresetDocument imported = await PresetStore.Current.ImportAsync(json);
@@ -395,7 +400,7 @@ namespace LumiaLightroom.Views
             SetBusy(true);
             try
             {
-                await FileIO.WriteTextAsync(file, json, new UnicodeEncoding(false, false));
+                await FileIO.WriteTextAsync(file, json, FileEncoding);
                 StatusText.Text = "已导出：" + file.Name;
             }
             catch (Exception error) { StatusText.Text = "导出失败，预设库未改变。" + Environment.NewLine + FriendlyError(error); }
@@ -566,6 +571,7 @@ namespace LumiaLightroom.Views
 
         private static Task<bool> ConfirmAsync(string title, string message, string confirmText)
         {
+#if WINDOWS_PHONE_APP
             var dialog = new MessageDialog(title + Environment.NewLine + Environment.NewLine + message);
             bool accepted = false;
             dialog.Commands.Add(new UICommand(confirmText, command => accepted = true));
@@ -577,12 +583,33 @@ namespace LumiaLightroom.Views
             };
             dialog.ShowAsync();
             return completion.Task;
+#else
+            var dialog = new ContentDialog
+            {
+                Title = title,
+                Content = message,
+                PrimaryButtonText = confirmText,
+                CloseButtonText = "取消"
+            };
+            return ConfirmDialogAsync(dialog);
+#endif
         }
 
         private static async Task ShowErrorAsync(string context, Exception error)
         {
+#if WINDOWS_PHONE_APP
             await new MessageDialog(context + Environment.NewLine + FriendlyError(error)).ShowAsync();
+#else
+            await new ContentDialog { Title = context, Content = FriendlyError(error), CloseButtonText = "关闭" }.ShowAsync();
+#endif
         }
+
+#if !WINDOWS_PHONE_APP
+        private static async Task<bool> ConfirmDialogAsync(ContentDialog dialog)
+        {
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+#endif
 
         private void SetBusy(bool value)
         {

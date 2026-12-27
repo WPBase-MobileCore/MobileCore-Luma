@@ -48,7 +48,7 @@ jobs:
           key: wp81-vs2015-iso-bedddfc4-55f4-4748-90a8-ffe38a40e89f-v1
 
       - name: Download official VS2015 Update 3 ISO on cache miss
-        if: ${{ inputs.install_vs2015 }}
+        if: ${{ github.event_name == 'push' || inputs.install_vs2015 }}
         shell: pwsh
         run: |
           $iso = Join-Path $env:RUNNER_TEMP 'vs2015.3.com_enu.iso'
@@ -64,7 +64,7 @@ jobs:
           $hash | Set-Content -LiteralPath "$iso.sha256" -Encoding ascii
 
       - name: Verify and install VS2015 WP8.1 tools
-        if: ${{ inputs.install_vs2015 }}
+        if: ${{ github.event_name == 'push' || inputs.install_vs2015 }}
         shell: pwsh
         run: |
           $iso = Join-Path $env:RUNNER_TEMP 'vs2015.3.com_enu.iso'
