@@ -64,7 +64,7 @@ function Assert-NativeExitCode {
   if ($LASTEXITCODE -ne 0) { throw "$Operation failed with exit code $LASTEXITCODE" }
 }
 
-$buildMsbuild = Find-MSBuild -RequiredVersion $(if ($Runtime -eq 'WP81') { '14.0' } else { '15.0' })
+$buildMsbuild = if ($Runtime -eq 'WP81') { Find-MSBuild -RequiredVersion '14.0' } else { Find-MSBuild }
 $restoreMsbuild = $buildMsbuild
 if ($Runtime -eq 'WP81') {
   # Prefer MSBuild 15 for modern PackageReference restore, but permit a VS2015-only legacy runner.
