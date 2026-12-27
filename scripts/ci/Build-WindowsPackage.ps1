@@ -163,9 +163,17 @@ if ($Runtime -eq 'UWP') {
         $destination = Join-Path $packageDirectory $_.Name
         if (-not (Test-Path -LiteralPath $destination)) {
           Copy-Item -LiteralPath $_.FullName -Destination $destination -Force
-        }
       }
+    }
   }
+  Get-ChildItem -LiteralPath $nugetRoot -Recurse -File |
+    Where-Object { $_.Extension -ieq '.appx' -and $_.Name -match "^Microsoft\.(NET\.Native|VCLibs).*_$Architecture\.appx$" } |
+    ForEach-Object {
+      $destination = Join-Path $packageDirectory $_.Name
+      if (-not (Test-Path -LiteralPath $destination)) {
+        Copy-Item -LiteralPath $_.FullName -Destination $destination -Force
+      }
+    }
 }
 $packages = @(Get-ChildItem -LiteralPath $packageDirectory -Recurse -File |
   Where-Object { $_.Extension -ieq '.appx' } | Sort-Object Name)
