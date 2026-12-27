@@ -142,6 +142,31 @@ if ($Runtime -eq 'UWP' -and @(Get-ChildItem -LiteralPath $packageDirectory -Recu
       }
   }
 }
+if ($Runtime -eq 'UWP') {
+  # Framework/runtime dependency APPX files are restored by NuGet but are not
+  # always copied to AppxPackageDir in CI package mode. Collect the matching
+  # architecture from every restored package so dependency validation is real.
+  $assetsPath = Join-Path $Contract.ProjectDirectory "obj/$Architecture/Release/project.assets.json"
+  if (-not (Test-Path -LiteralPath $assetsPath -PathType Leaf)) {
+    $assetsPath = Join-Path $Contract.ProjectDirectory 'obj/project.assets.json'
+  }
+  $assets = Get-Content -LiteralPath $assetsPath -Raw | ConvertFrom-Json
+  $nugetRoot = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget/packages' }
+  foreach ($property in $assets.libraries.PSObject.Properties) {
+    $libraryMatch = [regex]::Match($property.Name, '^([^/]+)/([^/]+)$')
+    if (-not $libraryMatch.Success) { continue }
+    $packageRoot = Join-Path (Join-Path $nugetRoot $libraryMatch.Groups[1].Value.ToLowerInvariant()) $libraryMatch.Groups[2].Value.ToLowerInvariant()
+    if (-not (Test-Path -LiteralPath $packageRoot -PathType Container)) { continue }
+    Get-ChildItem -LiteralPath $packageRoot -Recurse -File |
+      Where-Object { $_.Extension -ieq '.appx' -and $_.BaseName -match "_$Architecture$" } |
+      ForEach-Object {
+        $destination = Join-Path $packageDirectory $_.Name
+        if (-not (Test-Path -LiteralPath $destination)) {
+          Copy-Item -LiteralPath $_.FullName -Destination $destination -Force
+        }
+      }
+  }
+}
 $packages = @(Get-ChildItem -LiteralPath $packageDirectory -Recurse -File |
   Where-Object { $_.Extension -ieq '.appx' } | Sort-Object Name)
 if ($packages.Count -eq 0) { throw 'Build completed without producing any APPX packages' }
