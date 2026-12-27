@@ -117,7 +117,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+        ${{ fromJSON(needs.prepare.outputs.matrix) }}
     env:
       RUNTIME: ${{ matrix.target }}
       ARCHITECTURE: ${{ matrix.arch }}
