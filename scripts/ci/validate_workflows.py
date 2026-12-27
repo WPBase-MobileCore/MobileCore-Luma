@@ -56,15 +56,12 @@ def main() -> int:
     expected_permissions = {'contents': 'read', 'actions': 'read'}
     assert ci['permissions'] == expected_permissions
     assert release['permissions'] == expected_permissions
-    if 'WP81-2015' in yaml.dump(ci) or 'WP81-2015' in (CI / 'Package-Contract.ps1').read_text(encoding='utf-8'):
-        fail('WP81 must use the organization-approved legacy runner label')
-    if 'available_labels' not in ci['jobs']['runners']['steps'][0]['run']:
-        fail('Missing explicit runner-label existence preflight')
+    ci_yaml = yaml.dump(ci)
+    if 'available_labels' in ci_yaml or 'self-hosted' in ci_yaml:
+        fail('CI must not query or require self-hosted runner labels')
     assert ci['jobs']['build']['strategy']['fail-fast'] == 'false'
     build_yaml = yaml.dump(ci['jobs']['build'])
-    assert 'windows-2022' not in build_yaml and 'windows-latest' not in build_yaml
-    assert 'self-hosted' in yaml.dump(ci['jobs']['prepare'])
-    assert 'legacy' in yaml.dump(ci['jobs']['prepare']) and 'UWP-2017' in yaml.dump(ci['jobs']['prepare'])
+    assert 'runs-on: ${{ matrix.runner }}' in build_yaml
     assert 'NuGet/setup-nuget@v2' in build_yaml
     for workflow in (ci, release):
         for job in workflow['jobs'].values():
@@ -86,8 +83,7 @@ def main() -> int:
     if actual != expected or len(matrix) != 4:
         fail(f'Expected four independent matrix entries, got {actual}')
     for row in matrix:
-        required = 'legacy' if row['target'] == 'WP81' else 'UWP-2017'
-        if json.loads(row['runner']) != ['self-hosted', 'Windows', required]:
+        if row['runner'] != 'windows-2022':
             fail(f'Unexpected runner contract: {row}')
         if row['project'] != (
             'src/LumiaLightroom/LumiaLightroom.csproj' if row['target'] == 'WP81'
@@ -146,7 +142,7 @@ def main() -> int:
     if 'satisfiedDependencies = $satisfiedDependencies' not in (CI / 'Build-WindowsPackage.ps1').read_text(encoding='utf-8'):
         fail('verification.json does not record satisfied dependencies')
 
-    for name in ('Assert-Runner.ps1', 'Package-Contract.ps1', 'Build-WindowsPackage.ps1',
+    for name in ('Package-Contract.ps1', 'Build-WindowsPackage.ps1',
                  'Write-BuildReport.ps1', 'Sign-ReleasePackages.ps1', 'Publish-Release.ps1'):
         if not (CI / name).is_file():
             fail(f'Missing CI script: {name}')
@@ -160,7 +156,7 @@ def main() -> int:
             if text.count('(') != text.count(')'):
                 fail(f'Unbalanced parentheses in {path}; run PowerShell parser validation on Windows')
 
-    print('PASS: workflow contracts, four-entry matrix, runner selection, release tag parser, protected signing boundary.')
+    print('PASS: workflow contracts, four independent hosted matrix entries, release tag parser, protected signing boundary.')
     print('NOT RUN: PowerShell parse, Windows restore/build, APPX checks, signing and device validation (Linux/offline environment).')
     return 0
 

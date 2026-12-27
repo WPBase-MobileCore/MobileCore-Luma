@@ -86,7 +86,6 @@ function Get-LumaContract {
     Executable = [string]$applicationNodes[0].GetAttribute('Executable')
     TargetIdentifier = $targetIdentifier
     TargetVersion = $targetVersion
-    RequiredRunnerLabel = if ($Runtime -eq 'WP81') { 'legacy' } else { 'UWP-2017' }
     TagPrefix = if ($Runtime -eq 'WP81') { 'wp81-v' } else { 'uwp-v' }
     ExpectedMinimum = if ($Runtime -eq 'WP81') { '6.3.1' } else { '10.0.15063.0' }
   }

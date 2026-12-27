@@ -61,50 +61,11 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 "$base/actionlint_${ACTIONLINT_VERSION}_checksums.txt" --output checksums.txt
           grep "  ${archive}$" checksums.txt | sha256sum --check --strict
           tar -xzf "$archive" actionlint
-          printf 'self-hosted-runner:\n  labels:\n    - legacy\n    - UWP-2017\n' > "$RUNNER_TEMP/actionlint.yaml"
-          ./actionlint -config-file "$RUNNER_TEMP/actionlint.yaml" -color .github/workflows/windows-ci.yml .github/workflows/windows-release.yml
-
-  runners:
-    name: Require self-hosted runner labels
-    needs: contracts
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - name: Fail clearly when required labels do not exist
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUNTIME_FILTER: ${{ inputs.runtime || 'all' }}
-        run: |
-          set -euo pipefail
-          if ! labels=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runners/available_labels" --jq '.[].name'); then
-            echo '::error::Cannot query repository runner labels. Grant actions:read and verify runner visibility; no hosted fallback is allowed.' >&2
-            exit 1
-          fi
-          required=()
-          if [[ "$RUNTIME_FILTER" == all || "$RUNTIME_FILTER" == WP81 ]]; then required+=(legacy); fi
-          if [[ "$RUNTIME_FILTER" == all || "$RUNTIME_FILTER" == UWP ]]; then required+=(UWP-2017); fi
-          if [[ "$RUNTIME_FILTER" != all && "$RUNTIME_FILTER" != WP81 && "$RUNTIME_FILTER" != UWP ]]; then
-            echo "::error::Invalid runtime filter: $RUNTIME_FILTER" >&2
-            exit 1
-          fi
-          missing=0
-          for label in "${required[@]}"; do
-            if grep -Fxqi -- "$label" <<<"$labels"; then
-              echo "Runner label available: $label"
-            else
-              echo "::error::Required self-hosted runner label '$label' does not exist. Provision it before rerunning; hosted fallback is disabled." >&2
-              missing=1
-            fi
-          done
-          exit "$missing"
+          ./actionlint -color .github/workflows/windows-ci.yml .github/workflows/windows-release.yml
 
   prepare:
     name: Prepare independent matrix
-    needs: runners
+    needs: contracts
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -125,13 +86,11 @@ jobs:
           configurations = {
               'WP81': {
                   'project': 'src/LumiaLightroom/LumiaLightroom.csproj',
-                  'runner': '["self-hosted","Windows","legacy"]',
-                  'required_label': 'legacy',
+                  'runner': 'windows-2022',
               },
               'UWP': {
                   'project': 'src/LumiaLightroom.Win10M/LumiaLightroom.Win10M.csproj',
-                  'runner': '["self-hosted","Windows","UWP-2017"]',
-                  'required_label': 'UWP-2017',
+                  'runner': 'windows-2022',
               },
           }
           matrix = []
@@ -144,7 +103,6 @@ jobs:
                       'arch': arch,
                       'project': config['project'],
                       'runner': config['runner'],
-                      'required_label': config['required_label'],
                   })
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write('matrix=' + json.dumps({'include': matrix}, separators=(',', ':')) + '\n')
@@ -154,7 +112,7 @@ jobs:
   build:
     name: ${{ matrix.target }} ${{ matrix.arch }} Release unsigned
     needs: prepare
-    runs-on: ${{ fromJSON(matrix.runner) }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -169,10 +127,6 @@ jobs:
           persist-credentials: false
           submodules: recursive
           ref: ${{ inputs.checkout-ref }}
-
-      - name: Require labeled Windows runner (no hosted fallback)
-        shell: pwsh
-        run: ./scripts/ci/Assert-Runner.ps1 -RequiredLabel '${{ matrix.required_label }}'
 
       - name: Set up NuGet CLI
         uses: NuGet/setup-nuget@v2

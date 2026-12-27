@@ -32,7 +32,7 @@ $report = [ordered]@{
   sourceVersion = $Contract.Version
   minimumSystem = $Contract.ExpectedMinimum
   targetSdk = $Contract.TargetVersion
-  requiredRunnerLabel = $Contract.RequiredRunnerLabel
+  runnerLabels = @($env:RUNNER_LABELS -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
   deviceValidation = 'not-run'
   message = if ($status -eq 'passed') {
     'APPX architecture, identity, minimum system, executable PE, dependencies and unsigned status verified.'
@@ -55,7 +55,7 @@ $markdown = @"
 - Source version: $($Contract.Version)
 - Minimum system: $($Contract.ExpectedMinimum)
 - Target SDK: $($Contract.TargetVersion)
-- Required runner label: $($Contract.RequiredRunnerLabel)
+- Runner labels: $($report.runnerLabels -join ', ')
 - Device validation: **not-run**
 
 $($report.message)

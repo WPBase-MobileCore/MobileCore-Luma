@@ -12,9 +12,6 @@ $env:MSBUILDDISABLENODEREUSE = '1'
 . (Join-Path $PSScriptRoot 'Package-Contract.ps1')
 $RepositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $Contract = Get-LumaContract -Runtime $Runtime -RepositoryRoot $RepositoryRoot
-if (-not $env:RUNNER_LABELS -or (@($env:RUNNER_LABELS -split ',' | Where-Object { $_.Trim() -ieq $Contract.RequiredRunnerLabel }).Count -eq 0)) {
-  throw "Required runner label '$($Contract.RequiredRunnerLabel)' is absent"
-}
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 
@@ -28,7 +25,7 @@ function Find-NuGet {
   foreach ($candidate in $candidates) {
     if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
   }
-  throw 'nuget.exe was not found. The legacy runner must provide NuGet 5.8+ (actions/setup-nuget is also acceptable).'
+  throw 'nuget.exe was not found. Install NuGet 5.8+ or use actions/setup-nuget.'
 }
 
 function Find-MSBuild {
@@ -59,7 +56,7 @@ function Find-MSBuild {
     $fallback = Find-MSBuild -RequiredVersion '15.0'
     if ($fallback) { return $fallback }
   }
-  throw "No x86 MSBuild$(if ($RequiredVersion) { " $RequiredVersion" }) found. Install the required Visual Studio workload on the labeled runner."
+  throw "No x86 MSBuild$(if ($RequiredVersion) { " $RequiredVersion" }) found. Install the Visual Studio workload required by $Runtime on the hosted runner."
 }
 
 function Assert-NativeExitCode {
@@ -148,7 +145,7 @@ $verification = [ordered]@{
   runner = [ordered]@{
     name = $env:RUNNER_NAME
     labels = @($env:RUNNER_LABELS -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-    requiredLabel = $Contract.RequiredRunnerLabel
+    hosted = (@($env:RUNNER_LABELS -split ',' | Where-Object { $_.Trim() -ieq 'GitHub Actions' }).Count -gt 0)
   }
   project = $Contract.ProjectRelative
   identity = $Contract.Identity
