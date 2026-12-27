@@ -62,7 +62,8 @@
 - WP8.1 tag `wp81-v0.3.18.6`：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52064712572 。tag 校验与 contracts PASS；runner 标签 FAIL；构建矩阵和签名发布 SKIPPED。
 - UWP tag `uwp-v0.3.18.2`：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52064712252 。tag 校验与 contracts PASS；runner 标签 FAIL；构建矩阵和签名发布 SKIPPED。
 - 仓库仍只有旧 Release `v0.3.17.0`；本次没有产出 APPX、签名包或新 GitHub Release。
-- 仓库 Actions secrets 为 0，且没有 `release` environment；即使 Runner 就绪，也仍缺 `UWP_PFX_BASE64` / `UWP_PFX_PASSWORD` 和受保护发布环境。
+- 已创建 `release` environment，并限制仅允许 `wp81-v*` / `uwp-v*` tag 部署；Release workflow 已在构建前检查签名 secret。
+- `MobileCore-Store` 仓库有 `UWP_PFX_BASE64` / `UWP_PFX_PASSWORD` 两个 repository secret，但 GitHub 不允许跨仓库读取或复制 secret 值；Luma 当前没有可用的 repository/organization secret。需要维护者将同值 secret 提升为组织 secret 并授权 Luma，或手动复制到 Luma 的 `release` environment。
 
 ## 阻塞与未验证
 
@@ -73,12 +74,13 @@
 5. **真机与协议验收未执行**：冷启动、权限拒绝、大图、纵向滚动、撤销/重做、OAuth PKCE、媒体 resumable upload、Social 渲染/发布、更新接口都未在 Windows/设备上运行。
 6. **身份迁移未执行**：若组织证书主题不等于 `CN=LumiaLightroom`，必须停止发布并设计迁移；不能临时改 Identity/Publisher。
 7. **WP8.1 启动根因已静态定位但未真机复验**：首页导航使用不存在的 `FavoriteStar` 和 WP8.1 不支持的 `Share` 枚举，已改为 `Favorite`/`Sync`。仍需 Windows XAML 编译与设备冷启动确认。
+8. **Store 签名 secret 不能由 API 直接复用**：Store 的两个签名 secret 是 repository scope；Luma 的组织 secret 列表为空，当前 token 也不能列组织 secret。GitHub 官方文档说明 repository secret 只在该仓库工作流可用，组织 secret 才会按授权跨仓库共享：https://docs.github.com/en/actions/concepts/security/secrets 。
 
 ## 维护者下一步
 
 1. 在开发者平台提交 `contracts/luma-app-registration.json`，核对服务端返回的模板 compact 原文、哈希、allowed domains 与 open/import/web 策略。
 2. 将平台签发的 ClientId/RedirectUri 写入被 gitignore 的 `mobilecore.config.json`；不要提交凭证。
-3. 配置 `legacy` 与 `UWP-2017` self-hosted Runner，并创建受保护 `release` environment、配置签名 Secrets。
+3. 将 Store 的 `UWP_PFX_BASE64` / `UWP_PFX_PASSWORD` 同值配置为组织 secret 并授权 Luma，或复制到 Luma `release` environment；然后配置 `legacy` 与 `UWP-2017` self-hosted Runner。
 4. 重新触发两个已创建 tag 的 Release，下载四个矩阵的 `verification.json`、报告、APPX 和 SHA256。
 5. 在 WP8.1 ARM/x86 与 W10M/UWP ARM/x86 上执行兼容性矩阵，重点验证 `system/public` 解析 share、跨设备预设导入、成品图片打开和 WP8.1 系统分享面板。
 6. 证书主题匹配后才能进入 protected release 签名与商店发布流程。

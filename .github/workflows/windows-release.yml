@@ -50,16 +50,33 @@ jobs:
           if os.environ['GITHUB_REF'] != 'refs/tags/' + tag:
               raise SystemExit('Release must run on the exact requested tag ref; dispatch it from that tag.')
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              output.write(f'runtime={runtime}\n')
-              output.write(f'tag={tag}\n')
+            output.write(f'runtime={runtime}\n')
+            output.write(f'tag={tag}\n')
         env:
           EVENT_NAME: ${{ github.event_name }}
           RUNTIME_INPUT: ${{ inputs.runtime }}
           TAG_INPUT: ${{ inputs.tag }}
 
+  preflight:
+    name: Validate signing secrets
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: release
+    steps:
+      - name: Require Store-provided signing secrets
+        env:
+          UWP_PFX_BASE64: ${{ secrets.UWP_PFX_BASE64 }}
+          UWP_PFX_PASSWORD: ${{ secrets.UWP_PFX_PASSWORD }}
+        run: |
+          if [ -z "$UWP_PFX_BASE64" ] || [ -z "$UWP_PFX_PASSWORD" ]; then
+            echo "::error::Missing UWP_PFX_BASE64/UWP_PFX_PASSWORD. Share the MobileCore-Store values as organization secrets granted to MobileCore-Luma, or copy them into the release environment."
+            exit 1
+          fi
+
   build:
     name: Build verified unsigned ${{ needs.prepare.outputs.runtime }} packages
-    needs: prepare
+    needs: [prepare, preflight]
     uses: ./.github/workflows/windows-ci.yml
     with:
       runtime: ${{ needs.prepare.outputs.runtime }}

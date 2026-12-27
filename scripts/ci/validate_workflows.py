@@ -122,8 +122,11 @@ def main() -> int:
     sign = release['jobs']['sign']
     if sign['environment'] != 'release' or sign['permissions'] != {'contents': 'write'}:
         fail('Signing/publishing must be isolated in the protected release environment')
+    preflight = release['jobs'].get('preflight', {})
+    if preflight.get('environment') != 'release' or 'preflight' not in release['jobs']['build'].get('needs', []):
+        fail('Release must validate signing secrets in the protected environment before building')
     release_yaml = yaml.dump(release)
-    for required in ('UWP_PFX_BASE64', 'UWP_PFX_PASSWORD', 'environment: release'):
+    for required in ('UWP_PFX_BASE64', 'UWP_PFX_PASSWORD', 'environment: release', 'Require Store-provided signing secrets'):
         if required not in release_yaml:
             fail(f'Release workflow is missing {required}')
     publishing_script = (CI / 'Publish-Release.ps1').read_text(encoding='utf-8')
