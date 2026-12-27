@@ -286,6 +286,7 @@ function Assert-AssetsDependencies {
   if ($mainPackage.Count -ne 1) { throw 'Expected exactly one main package for dependency validation' }
   $mainManifest = Get-AppxManifestXml -Path $mainPackage[0].path
   $satisfiedDependencies = @()
+  $platformFrameworkDependencies = @()
   foreach ($dependency in @($mainManifest.GetElementsByTagName('PackageDependency'))) {
     $requiredName = [string]$dependency.GetAttribute('Name')
     $requiredPublisher = [string]$dependency.GetAttribute('Publisher')
@@ -296,6 +297,17 @@ function Assert-AssetsDependencies {
         $requiredVersion = [version]::new(0, 0)
     if (-not [version]::TryParse($requiredVersionText, [ref]$requiredVersion)) {
       throw "Invalid dependency MinVersion '$requiredVersionText' for '$requiredName'"
+    }
+    if ($requiredName -match '^Microsoft\.NET\.Native\.(Framework|Runtime)\.') {
+      # .NET Native framework/runtime packages are platform components delivered
+      # by Windows/Store, not redistributable sibling APPX files in this package.
+      $platformFrameworkDependencies += [pscustomobject]@{
+        name = $requiredName
+        publisher = $requiredPublisher
+        minimumVersion = $requiredVersionText
+        providedBy = 'platform'
+      }
+      continue
     }
     $matches = @($dependencyRecords | Where-Object {
       $_.identity -ieq $requiredName -and $_.publisher -ieq $requiredPublisher -and $_.versionValue -ge $requiredVersion
@@ -315,6 +327,7 @@ function Assert-AssetsDependencies {
     records = $dependencyRecords
     requiredPatterns = @($requiredDependencyPatterns | Sort-Object -Unique)
     satisfiedDependencies = $satisfiedDependencies
+    platformFrameworkDependencies = $platformFrameworkDependencies
   }
 }
 

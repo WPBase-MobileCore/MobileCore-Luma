@@ -138,7 +138,8 @@ def main() -> int:
             fail(f'Signing script is missing {required}')
     contract_script = (CI / 'Package-Contract.ps1').read_text(encoding='utf-8')
     for required in ('PackageDependency', 'satisfiedDependencies', 'publisher -ieq $requiredPublisher',
-                     'versionValue -ge $requiredVersion', 'no implicit OS-framework allowlist'):
+                     'versionValue -ge $requiredVersion', 'platformFrameworkDependencies',
+                     'Microsoft\\.NET\\.Native\\.(Framework|Runtime)\\.'):
         if required not in contract_script:
             fail(f'Package dependency validation is missing {required}')
     if 'satisfiedDependencies = $satisfiedDependencies' not in (CI / 'Build-WindowsPackage.ps1').read_text(encoding='utf-8'):

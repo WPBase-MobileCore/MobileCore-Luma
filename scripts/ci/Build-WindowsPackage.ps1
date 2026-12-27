@@ -222,7 +222,8 @@ $dependencyResult = Assert-AssetsDependencies -Contract $Contract -Architecture 
 )
 $dependencyRecords = @($dependencyResult.records)
 $requiredDependencyPatterns = @($dependencyResult.requiredPatterns)
-$satisfiedDependencies = @($dependencyResult.satisfiedDependencies)
+  $satisfiedDependencies = @($dependencyResult.satisfiedDependencies)
+  $platformFrameworkDependencies = @($dependencyResult.platformFrameworkDependencies)
 
 $unsafe = @(Get-ChildItem -LiteralPath $OutputDirectory -Recurse -File |
   Where-Object { $_.Extension -in @('.pfx', '.pvk', '.cer', '.pem') })
@@ -251,6 +252,7 @@ $verification = [ordered]@{
   nuget = $nuget
   dependencyPatternsVerified = @($requiredDependencyPatterns | Sort-Object -Unique)
   satisfiedDependencies = $satisfiedDependencies
+  platformFrameworkDependencies = $platformFrameworkDependencies
   packages = $records
   dependencies = $dependencyRecords
   unsigned = $true
