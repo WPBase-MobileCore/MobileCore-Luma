@@ -41,7 +41,7 @@ function Get-LumaContract {
     if ($targetIdentifier -ne 'WindowsPhoneApp' -or $targetVersion -ne '8.1') {
       throw "WP81 project must target WindowsPhoneApp 8.1, found $targetIdentifier $targetVersion"
     }
-    $phoneIdentity = @($sourceManifest.GetElementsByTagName('PhoneIdentity'))
+    $phoneIdentity = @($sourceManifest.GetElementsByTagName('PhoneIdentity', 'http://schemas.microsoft.com/appx/2014/phone/manifest'))
     if ($phoneIdentity.Count -ne 1) { throw 'WP81 PhoneIdentity is missing or ambiguous' }
     $productId = [string]$phoneIdentity[0].GetAttribute('PhoneProductId')
     if ($productId -ine 'b7e2a1f3-4c5d-6e7f-8a9b-0c1d2e3f4a5b') {
@@ -184,7 +184,7 @@ function Assert-AppxPackage {
         throw "Packaged Application Id or EntryPoint changed: $Path"
       }
       if ($Contract.Runtime -eq 'WP81') {
-        $phoneIdentity = @($manifest.GetElementsByTagName('PhoneIdentity'))
+        $phoneIdentity = @($manifest.GetElementsByTagName('PhoneIdentity', 'http://schemas.microsoft.com/appx/2014/phone/manifest'))
         $minimums = @($manifest.GetElementsByTagName('OSMinVersion'))
         if ($phoneIdentity.Count -ne 1 -or $minimums.Count -ne 1 -or
             ([string]$minimums[0].InnerText).Trim() -ne '6.3.1') {
@@ -268,7 +268,7 @@ function Assert-AssetsDependencies {
   foreach ($package in $Packages) {
     if ($package.main) { continue }
     $record = Assert-AppxPackage -Contract $Contract -Path $package.path -Architecture $Architecture
-    $dependencyVersion = [version]::MinValue
+    $dependencyVersion = [version]::new(0, 0)
     if (-not [version]::TryParse([string]$record.version, [ref]$dependencyVersion)) {
       throw "Dependency APPX has invalid Identity.Version '$($record.version)': $($record.file)"
     }
@@ -293,7 +293,7 @@ function Assert-AssetsDependencies {
     if ([string]::IsNullOrWhiteSpace($requiredName) -or [string]::IsNullOrWhiteSpace($requiredPublisher)) {
       throw 'Packaged PackageDependency is missing Name or Publisher'
     }
-    $requiredVersion = [version]::MinValue
+        $requiredVersion = [version]::new(0, 0)
     if (-not [version]::TryParse($requiredVersionText, [ref]$requiredVersion)) {
       throw "Invalid dependency MinVersion '$requiredVersionText' for '$requiredName'"
     }
