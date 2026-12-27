@@ -34,7 +34,7 @@
 - 移除 self-hosted 标签、Runner API 和 `Assert-Runner.ps1`；普通 CI 全部使用 GitHub Hosted Runner。
 - UWP 与 WP8.1 拆为独立工作流，WP8.1 失败不会把 UWP CI 标红；两端共享 `windows-package.yml` 构建实现。
 - UWP ARM/x86 已在 `windows-2022` 上实际完成 C#/XAML、.NET Native、APPX 打包和包校验。
-- WP8.1 使用独立探针在 `windows-2022` 上安装官方 VS2015 Update 3，已验证 MSBuild 14、Phone 8.1 targets 和 SDK 注册；Hosted 组合仍属非官方兼容性尝试。
+- WP8.1 已在 `windows-2022` 上安装官方 VS2015 Update 3，验证 MSBuild 14、Phone 8.1 targets 和 SDK 注册，并生成 ARM/x86 未签名 APPX；Hosted 组合仍属非官方兼容性尝试。
 - CI 校验 Manifest、Identity/Publisher/Version、最低系统、未签名状态、主程序与 Win2D 原生 DLL 的 PE 架构。UWP 的 .NET Native/VCLibs 平台框架记录为 `platformFrameworkDependencies`，不伪造或重打包框架 APPX。
 - Release 仅在精确 `wp81-v*` / `uwp-v*` tag 上重建，并在 protected environment 中签名；PFX 临时写入后清理。
 
@@ -43,7 +43,7 @@
 完整命令和范围见 [`docs/verification.md`](docs/verification.md)。
 
 - `python3 tests/validate_repository.py`：PASS。
-- `python3 tests/validate_csharp_syntax.py`：PASS，89 个 C# 文件无语法错误或 C#7+ 构造；不是语义编译。
+- `python3 tests/validate_csharp_syntax.py`：PASS，91 个 C# 文件无语法错误或 C#7+ 构造；不是语义编译。
 - `python3 -m unittest discover -s tests -p 'test_*.py' -v`：18 项，OK。
 - `python3 scripts/ci/validate_workflows.py`：PASS。
 - `actionlint 1.7.7`：PASS。
@@ -54,9 +54,9 @@
 
 ### UWP 已通过
 
-- 成功 run：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52078896661 （提交 `c10413a`）。
-- ARM artifact：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52078896661/artifacts/17962989853 （SHA256 `E501B1B0C5A54B920A8CE34212F222C44173E27FF30D1D4672ABF49B0B9EF738`）
-- x86 artifact：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52078896661/artifacts/17963611943 （SHA256 `7406CB6C74CB5DA765AF0494905A5876827340B13BA9E1A9061BD8450EE0077A`）
+- 成功 run：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52115947016 （提交 `e711404`）。
+- ARM artifact：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52115947016/artifacts/17978628052 （SHA256 `F0A675430504FB4262C24E748BDC52C362AA07D9F8A562B737F0A4693AE4C902`）
+- x86 artifact：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52115947016/artifacts/17978402823 （SHA256 `FB4666A21F68D77B97816E46A127B9A2B2E79A138A9A07672EE0A4FF5017D9A3`）
 - 两架构均生成 `LumiaLightroom.Win10M_0.3.18.2_<arch>.appx`，.NET Native Release 编译、Manifest/Identity/Publisher/Version、未签名状态和 PE 架构校验通过。
 - 该产物未签名、未真机安装、未在 W10M 15254 上启动；不能记录为设备验收通过。
 
@@ -76,7 +76,10 @@
 - 第十一次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52100640053 进入 C# 编译，暴露 Newtonsoft portable 路径写错及 `IJsonValue`、未赋值局部变量、`MessageDialog.Closed` 差异；已修复。
 - 第十二次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52103706241 进入 C# 编译，仅剩 portable Newtonsoft 不公开 `DuplicatePropertyNameHandling` / `JsonException`；已用读取时重复键检查替代。
 - 第十三次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52106968293 已完成 WP81 ARM C#/XAML 编译并生成 `LumiaLightroom_0.3.18.6_ARM.appx`；包校验阶段因主 APPX 文件名使用显示名而非 Identity 而停止。已改为读取 AppxManifest Identity 识别主包。
-- 第十四次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52109963836 正在运行；未完成前不宣称 WP8.1 包校验通过。
+- 第十四次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52109963836 已通过。ARM/x86 均生成一个主未签名 APPX，Manifest/Identity/Publisher/Version、最低系统、Win2D 原生 DLL PE 架构和依赖校验通过。
+- WP8.1 artifact：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52109963836/artifacts/17977870705 。ARM APPX SHA256 `29538FEDE6B8D4E2EF61B00F752978D2D723587ADE3AE852CFCD0956AC677E02`；x86 APPX SHA256 `0F355BCB19813EF08F031D621C3CEA39E6AF3CC75BD153C62BAB7B0C8AB74909`。
+- 普通 WP81 CI 已接入同一 VS2015 工具链安装，并已通过：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52115946996 （提交 `e711404`）。
+- WP81 ARM artifact：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52115946996/artifacts/17980106804 （SHA256 `D16365089F1577FC42DD1A5A2311CABACA6DB87ED37DA8F691A055022BF906E1`）；x86 artifact：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52115946996/artifacts/17978963964 （SHA256 `7210004541EB080CE2607BF0316EFD8F7C4A6CC36F6E709B6FD53C91F2967CF6`）。
 
 ## Release 尝试结果
 
@@ -89,8 +92,8 @@
 
 ## 阻塞与未验证
 
-1. **WP8.1 Hosted 完整构建未完成**：工具链安装已证明可行，但 Hosted 组合不是微软官方支持矩阵；以最新探针日志为准。
-2. **设备验收未执行**：UWP APPX 未签名、未安装、未真机启动；WP8.1 尚无已确认 APPX。冷启动、权限拒绝、大图、纵向滚动、撤销/重做、OAuth PKCE、媒体 resumable upload、Social 渲染/发布和更新接口都未在设备上运行。
+1. **WP8.1 Hosted 组合非官方**：完整构建、ordinary CI 和包校验均已通过，但该组合不属于微软官方支持矩阵。
+2. **设备验收未执行**：UWP/WP8.1 APPX 均未签名、未安装、未真机启动。冷启动、权限拒绝、大图、纵向滚动、撤销/重做、OAuth PKCE、媒体 resumable upload、Social 渲染/发布和更新接口都未在设备上运行。
 3. **开发者平台登记缺失**：没有 Luma 独立 App ID、ClientId、回调/协议登记或服务端模板记录。`contracts/luma-app-registration.json` 是 `not_submitted` 草稿，不是登记证明。
 4. **跨设备解析已实现但未验收**：依赖开发者平台登记、服务端 `system/public` share 语义和真机验证，尚未端到端运行。
 5. **身份迁移未执行**：若组织证书主题不等于 `CN=LumiaLightroom`，必须停止发布并设计迁移；不能临时改 Identity/Publisher。

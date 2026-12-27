@@ -92,7 +92,7 @@ MobileCore Luma 是面向 **Windows Phone 8.1 Runtime AppX** 与 **Windows 10 Mo
 - [`.github/workflows/windows-ci.yml`](.github/workflows/windows-ci.yml)：W10M/UWP ARM / x86 未签名 Release。
 - [`.github/workflows/windows-wp81-ci.yml`](.github/workflows/windows-wp81-ci.yml)：WP8.1 ARM / x86 独立尝试，失败不会把 UWP CI 标红。
 - [`.github/workflows/windows-package.yml`](.github/workflows/windows-package.yml)：两端共享的 Hosted 构建与包校验实现。
-- [`.github/workflows/windows-wp81-probe.yml`](.github/workflows/windows-wp81-probe.yml)：在 `windows-2022` 上安装官方 VS2015 Update 3 并验证 WP8.1 targets/SDK 的实验性探针。
+- [`.github/workflows/windows-wp81-probe.yml`](.github/workflows/windows-wp81-probe.yml)：在 `windows-2022` 上安装官方 VS2015 Update 3 并验证 WP8.1 targets/SDK 的手动诊断探针。
 - [`.github/workflows/windows-release.yml`](.github/workflows/windows-release.yml)：精确 tag + protected environment 的签名发布。
 
 矩阵：
@@ -100,9 +100,9 @@ MobileCore Luma 是面向 **Windows Phone 8.1 Runtime AppX** 与 **Windows 10 Mo
 | Runtime | 架构 | Runner | 工具链 |
 | --- | --- | --- | --- |
 | Windows 10 Mobile / UWP | ARM / x86 | `windows-2022` | VS2022 MSBuild、UAP 10.0.19041.0、.NET Native |
-| WP8.1 | ARM / x86 | `windows-2022`（探针） | 官方 VS2015 Update 3、MSBuild 14、Phone 8.1 targets |
+| WP8.1 | ARM / x86 | `windows-2022` | 官方 VS2015 Update 3、MSBuild 14、Phone 8.1 targets |
 
-UWP Hosted 构建已实际生成 ARM/x86 APPX。WP8.1 的 Hosted 组合不属于微软官方支持矩阵，因此保留独立探针和真实日志，不与 UWP 成功状态绑定。
+UWP 与 WP8.1 Hosted 构建均已实际生成 ARM/x86 未签名 APPX。WP8.1 的 Hosted 组合不属于微软官方支持矩阵，因此保留独立工作流、诊断探针和真实日志，不与 UWP 成功状态绑定。
 
 CI 验证 NuGet 还原、AppX Manifest、包身份、签名状态、主程序与 Win2D 原生 DLL 的 PE 架构，以及 UWP Release 的 .NET Native Framework/Runtime 依赖声明。.NET Native 与 VCLibs 属于 Windows/Store 平台框架，不复制为 sibling APPX；`verification.json` 会将它们记录为 `platformFrameworkDependencies`。产物包含主 APPX、`SHA256SUMS.txt`、`verification.json` 和构建报告。
 
@@ -112,7 +112,7 @@ CI 验证 NuGet 还原、AppX Manifest、包身份、签名状态、主程序与
 MSBuild src\LumiaLightroom.Win10M\LumiaLightroom.Win10M.csproj /t:Rebuild /p:Configuration=Release /p:Platform=ARM /p:AppxPackageSigningEnabled=false
 ```
 
-WP8.1 必须使用 VS2015 / MSBuild 14 的 Phone 8.1 targets；普通 Hosted 镜像不预装，需运行探针工作流。签名证书和密码只通过受保护的 CI Secrets 注入，不得提交到仓库。
+WP8.1 必须使用 VS2015 / MSBuild 14 的 Phone 8.1 targets；普通 Hosted 镜像不预装，CI 会自动下载并校验官方 VS2015 Update 3 ISO 后安装所需组件，无需手动运行探针。签名证书和密码只通过受保护的 CI Secrets 注入，不得提交到仓库。
 
 ## 测试
 
