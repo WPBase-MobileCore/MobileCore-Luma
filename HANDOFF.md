@@ -6,6 +6,7 @@
 - SDK PR #8 已合并：https://github.com/WPBase-MobileCore/MobileCore-SDK/pull/8 （merge commit `c2180c8`）；Luma submodule 已固定到 `c2180c84212c18f7a7ac77c1909b752bc61bb1f1`。
 - 未修改 `main`，未创建或修改现有 Release，未修改证书、Publisher 或包身份。
 - 已创建 Release tag `wp81-v0.3.18.6`、`uwp-v0.3.18.2`；此前因 Runner/Secrets 失败，未生成 Release 或签名包。
+- 这两个 tag 当前仍指向较早提交 `4eb5677`；正式重跑 Release 前需由维护者确认后移动到最终验证提交，避免构建旧代码。
 
 ## 已实现
 
@@ -53,9 +54,9 @@
 
 ### UWP 已通过
 
-- 成功 run：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52077276348 （提交 `a0e11cd`）。
-- ARM artifact：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52077276348/artifacts/17962679764
-- x86 artifact：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52077276348/artifacts/17962648672
+- 成功 run：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52078896661 （提交 `c10413a`）。
+- ARM artifact：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52078896661/artifacts/17962989853 （SHA256 `E501B1B0C5A54B920A8CE34212F222C44173E27FF30D1D4672ABF49B0B9EF738`）
+- x86 artifact：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52078896661/artifacts/17963611943 （SHA256 `7406CB6C74CB5DA765AF0494905A5876827340B13BA9E1A9061BD8450EE0077A`）
 - 两架构均生成 `LumiaLightroom.Win10M_0.3.18.2_<arch>.appx`，.NET Native Release 编译、Manifest/Identity/Publisher/Version、未签名状态和 PE 架构校验通过。
 - 该产物未签名、未真机安装、未在 W10M 15254 上启动；不能记录为设备验收通过。
 
@@ -64,7 +65,8 @@
 - 工具链探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52070590289 。官方 VS2015 Update 3 安装成功，Authenticode 有效，MSBuild 14 / WindowsXaml v14.0\\8.1 / WindowsPhoneApp v8.1 SDK 均存在。
 - 第一次构建尝试停在 WP8.1 `PhoneIdentity` 的命名空间校验；已修复。
 - 第二次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52073119661 。已修复 PowerShell 7 下 `MSBuildExtensionsPath` 为空的路径回退。
-- 最新探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52076779408 。结果待实际日志确认，未完成前不宣称 WP8.1 APPX 已生成。
+- 第三次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52076779408 。VS2015 安装、targets/SDK 校验均通过，构建在 NuGet restore 阶段因 NuGet 8 不接受 `-Properties` 而停止；已移除该参数。
+- 第四次探针：https://github.com/WPBase-MobileCore/MobileCore-Luma/actions/runs/52079329864 。使用修复后的 restore 命令和 ISO 缓存恢复/保存流程；结果待实际日志确认，未完成前不宣称 WP8.1 APPX 已生成。
 
 ## Release 尝试结果
 

@@ -57,7 +57,7 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 "$base/actionlint_${ACTIONLINT_VERSION}_checksums.txt" --output checksums.txt
           grep "  ${archive}$" checksums.txt | sha256sum --check --strict
           tar -xzf "$archive" actionlint
-          ./actionlint -color .github/workflows/windows-ci.yml .github/workflows/windows-wp81-ci.yml .github/workflows/windows-package.yml .github/workflows/windows-release.yml
+          ./actionlint -color .github/workflows/windows-ci.yml .github/workflows/windows-wp81-ci.yml .github/workflows/windows-package.yml .github/workflows/windows-release.yml .github/workflows/windows-wp81-probe.yml
 
   prepare:
     name: Prepare independent matrix
