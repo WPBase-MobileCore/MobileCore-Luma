@@ -71,7 +71,7 @@ jobs:
           $image = Mount-DiskImage -ImagePath $iso -PassThru
           $drive = ($image | Get-Volume).DriveLetter
           if (-not $drive) { throw 'Mounted ISO has no drive letter.' }
-          $setup = Join-Path $drive 'vs_community.exe'
+          $setup = Join-Path "${drive}:\" 'vs_community.exe'
           $signature = Get-AuthenticodeSignature -LiteralPath $setup
           $signature | Format-List Status,StatusMessage,SignerCertificate | Out-String | Write-Host
           if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
