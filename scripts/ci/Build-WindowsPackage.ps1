@@ -123,6 +123,15 @@ if ($Runtime -eq 'WP81') {
 & $buildMsbuild @buildArguments
 Assert-NativeExitCode "Build $Runtime $Architecture"
 
+if ($Runtime -eq 'UWP' -and @(Get-ChildItem -LiteralPath $packageDirectory -Recurse -File -Filter '*.appx').Count -eq 0) {
+  # CI package mode writes .appxupload to AppxPackageDir; the installable APPX
+  # and dependency APPX files remain under the project's AppPackages directory.
+  $appPackages = Join-Path (Split-Path -Parent $Contract.Project) 'AppPackages'
+  if (Test-Path -LiteralPath $appPackages -PathType Container) {
+    Get-ChildItem -LiteralPath $appPackages -Recurse -File -Filter '*.appx' |
+      Copy-Item -Destination $packageDirectory -Force
+  }
+}
 $packages = @(Get-ChildItem -LiteralPath $packageDirectory -Recurse -File -Filter '*.appx' | Sort-Object Name)
 if ($packages.Count -eq 0) { throw 'Build completed without producing any APPX packages' }
 $main = @($packages | Where-Object { $_.BaseName.StartsWith($Contract.Identity + '_', [StringComparison]::OrdinalIgnoreCase) })
