@@ -110,6 +110,15 @@ if ($Runtime -eq 'WP81') {
   $buildArguments += "/p:TargetPlatformVersion=$($Contract.TargetVersion)"
   $buildArguments += "/p:TargetPlatformMinVersion=$($Contract.ExpectedMinimum)"
   $buildArguments += "/p:UwpPackageVersion=6.2.14"
+  $sdkProject = Join-Path $RepositoryRoot 'submodules/MobileCore-SDK/src/Clients/MegaApp.Sdk.Uwp/MegaApp.Sdk.Uwp.csproj'
+  & $buildMsbuild $sdkProject /t:Rebuild /nologo /v:minimal /m:1 `
+    "/p:Configuration=$Configuration" "/p:Platform=$Architecture" `
+    "/p:TargetPlatformVersion=$($Contract.TargetVersion)" `
+    "/p:TargetPlatformMinVersion=$($Contract.ExpectedMinimum)" `
+    '/p:UwpPackageVersion=6.2.14' '/p:AppxPackageSigningEnabled=false'
+  Assert-NativeExitCode "Build UWP SDK $Architecture"
+  # Packaging properties must not flow into the referenced SDK library.
+  $buildArguments += '/p:BuildProjectReferences=false'
 }
 & $buildMsbuild @buildArguments
 Assert-NativeExitCode "Build $Runtime $Architecture"
