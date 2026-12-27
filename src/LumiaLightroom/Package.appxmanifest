@@ -6,7 +6,7 @@
   xmlns:m3="http://schemas.microsoft.com/appx/2014/manifest"
   xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest">
 
-  <Identity Name="LumiaLightroom.WP81" Publisher="CN=LumiaLightroom" Version="0.3.18.6" />
+  <Identity Name="MobileCore.Luma.WP81" Publisher="CN=MegaApp-UwpProbe-Test" Version="0.3.18.7" />
   <mp:PhoneIdentity PhoneProductId="b7e2a1f3-4c5d-6e7f-8a9b-0c1d2e3f4a5b" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
 
   <Properties>

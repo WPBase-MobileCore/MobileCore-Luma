@@ -26,10 +26,10 @@ MobileCore Luma 是面向 **Windows Phone 8.1 Runtime AppX** 与 **Windows 10 Mo
 
 - 显示名称统一为 **MobileCore Luma**，简称为 **Luma**。
 - 已更新 Splash、商店/磁贴图标、关于页、程序集描述和导出文件名。
-- **未修改** `Identity Name`、`Publisher`、`PhoneProductId`、`PhonePublisherId` 或本地数据目录。
-- WP8.1 包身份保持 `LumiaLightroom.WP81` / `CN=LumiaLightroom`；UWP 保持 `LumiaLightroom.Win10M` / `CN=LumiaLightroom`。
+- 为使用组织商店证书签名，包身份已迁移到 `MobileCore.Luma`（UWP）与 `MobileCore.Luma.WP81`（WP8.1），Publisher 统一为 `CN=MegaApp-UwpProbe-Test`。
+- 保留 `PhoneProductId`、`PhonePublisherId`、本地数据目录和最低系统要求；旧 `CN=LumiaLightroom` 包不能直接升级，需要先卸载旧版再安装。
 
-如果组织证书主题与现有 Publisher 不一致，不能直接换证书或身份发布。应先取得匹配证书，或设计带本地数据迁移的分阶段身份迁移；本分支没有执行身份迁移。
+- 签名证书主题必须严格等于 `CN=MegaApp-UwpProbe-Test`（与 MobileCore Store、Social 相同）。
 
 ## 启动与稳定性
 

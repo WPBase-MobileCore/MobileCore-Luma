@@ -12,8 +12,8 @@
 ### 品牌与升级
 
 - 双端显示名、Splash、商店/磁贴图标、关于页、程序集描述、导出文件名统一为 MobileCore Luma。
-- 保留 `LumiaLightroom.WP81`、`LumiaLightroom.Win10M`、`CN=LumiaLightroom`、版本号和 `PhoneProductId`。
-- 未执行证书、Publisher 或包身份迁移。
+- 2026-12-28 为使用组织证书签名，包身份迁移为 `MobileCore.Luma.WP81`（0.3.18.7）与 `MobileCore.Luma`（0.3.18.3），Publisher 为 `CN=MegaApp-UwpProbe-Test`；保留 `PhoneProductId`。
+- 旧 `CN=LumiaLightroom` 包不能直接升级，需要先卸载旧版再安装。
 
 ### 启动与触摸
 
@@ -73,7 +73,7 @@
 3. **跨设备解析已实现但未验收**：确认分享后创建 `system/public` 内容解析 share，并将 `share_ref` 写入 Luma 深链；预设可解析后确认导入，照片可解析后预览并打开高清。该流程依赖开发者平台登记、服务端 `system/public` share 语义和真机验证，尚未端到端运行。
 4. **WP8.1 系统分享已修正**：WP8.1 Runtime 支持 `DataTransferManager.ShowShareUI()`，微软官方文档明确要求 Phone 8.1 用按钮主动调起分享。此前“WP8.1 没有该 API”的判断错误；本分支已补 WP8.1 `MegaSystemShare` 投影并接入预设/照片分享。参考：https://learn.microsoft.com/en-us/previous-versions/windows/apps/hh465261(v=win.10) 。
 5. **真机与协议验收未执行**：冷启动、权限拒绝、大图、纵向滚动、撤销/重做、OAuth PKCE、媒体 resumable upload、Social 渲染/发布、更新接口都未在 Windows/设备上运行。
-6. **身份迁移未执行**：若组织证书主题不等于 `CN=LumiaLightroom`，必须停止发布并设计迁移；不能临时改 Identity/Publisher。
+6. **身份已迁移**：Identity 已改为 `MobileCore.Luma` / `MobileCore.Luma.WP81`，Publisher 改为 `CN=MegaApp-UwpProbe-Test`，与商店证书一致；旧包需卸载后重装。
 7. **WP8.1 启动根因已静态定位但未真机复验**：首页导航使用不存在的 `FavoriteStar` 和 WP8.1 不支持的 `Share` 枚举，已改为 `Favorite`/`Sync`。仍需 Windows XAML 编译与设备冷启动确认。
 8. **Store 签名 secret 不能由 API 直接复用**：Store 的两个签名 secret 是 repository scope；Luma 的组织 secret 列表为空，当前 token 也不能列组织 secret。GitHub 官方文档说明 repository secret 只在该仓库工作流可用，组织 secret 才会按授权跨仓库共享：https://docs.github.com/en/actions/concepts/security/secrets 。
 

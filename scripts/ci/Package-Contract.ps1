@@ -23,12 +23,12 @@ function Get-LumaContract {
   $identityName = [string]$identityNode[0].GetAttribute('Name')
   $publisher = [string]$identityNode[0].GetAttribute('Publisher')
   $version = [string]$identityNode[0].GetAttribute('Version')
-  if ($identityName -notin @('LumiaLightroom.WP81', 'LumiaLightroom.Win10M')) {
+  if ($identityName -notin @('MobileCore.Luma.WP81', 'MobileCore.Luma')) {
     throw "Unexpected package identity '$identityName'"
   }
-  $expectedIdentity = if ($Runtime -eq 'WP81') { 'LumiaLightroom.WP81' } else { 'LumiaLightroom.Win10M' }
+  $expectedIdentity = if ($Runtime -eq 'WP81') { 'MobileCore.Luma.WP81' } else { 'MobileCore.Luma' }
   if ($identityName -ne $expectedIdentity) { throw "Identity '$identityName' does not match $Runtime contract '$expectedIdentity'" }
-  if ($publisher -cne 'CN=LumiaLightroom') { throw "Unexpected Publisher '$publisher'; do not change package identity to satisfy CI" }
+  if ($publisher -cne 'CN=MegaApp-UwpProbe-Test') { throw "Unexpected Publisher '$publisher'; expected the MobileCore release certificate subject" }
   if ($version -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw "Invalid package version '$version'" }
 
   $targetNode = @($sourceProject.GetElementsByTagName('TargetPlatformIdentifier'))

@@ -6,6 +6,11 @@
 
 ### 品牌与迁移
 
+- 为统一使用组织发布证书，包身份迁移：UWP `MobileCore.Luma` 0.3.18.3，WP8.1 `MobileCore.Luma.WP81` 0.3.18.7，Publisher `CN=MegaApp-UwpProbe-Test`；旧 `CN=LumiaLightroom` 包需先卸载。
+- 保留 `PhoneProductId`、本地数据目录和最低系统要求。
+- 移除“保留 Identity/Publisher”与“未执行身份迁移”的旧说明。
+- 其余品牌说明：
+
 - 产品显示名称统一为 MobileCore Luma（Luma）。
 - 更新双平台 Splash、商店/磁贴图标、关于页、程序集描述和导出文件名。
 - 保留 Package Identity、Publisher、PhoneProductId、PhonePublisherId 和本地数据目录。

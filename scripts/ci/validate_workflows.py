@@ -102,7 +102,7 @@ def main() -> int:
 
     release_step = release['jobs']['prepare']['steps'][0]
     release_script = release_step['run']
-    for runtime, prefix, version in (('UWP', 'uwp-v', '0.3.18.2'), ('WP81', 'wp81-v', '0.3.18.6')):
+    for runtime, prefix, version in (('UWP', 'uwp-v', '0.3.18.3'), ('WP81', 'wp81-v', '0.3.18.7')):
         tag = prefix + version
         outputs = run_python(release_script, {
             'EVENT_NAME': 'push', 'RUNTIME_INPUT': '', 'TAG_INPUT': '',
@@ -111,12 +111,12 @@ def main() -> int:
         if outputs != f'runtime={runtime}\ntag={tag}\n':
             fail(f'Release tag parsing failed for {tag}: {outputs!r}')
     run_python(release_script, {
-        'EVENT_NAME': 'workflow_dispatch', 'RUNTIME_INPUT': 'UWP', 'TAG_INPUT': 'uwp-v0.3.18.2',
+        'EVENT_NAME': 'workflow_dispatch', 'RUNTIME_INPUT': 'UWP', 'TAG_INPUT': 'uwp-v0.3.18.3',
         'GITHUB_REF': 'refs/heads/main',
     }, should_pass=False)
     run_python(release_script, {
         'EVENT_NAME': 'push', 'RUNTIME_INPUT': '', 'TAG_INPUT': '',
-        'GITHUB_REF_NAME': 'v0.3.18.2', 'GITHUB_REF': 'refs/tags/v0.3.18.2',
+        'GITHUB_REF_NAME': 'v0.3.18.3', 'GITHUB_REF': 'refs/tags/v0.3.18.3',
     }, should_pass=False)
 
     sign = release['jobs']['sign']

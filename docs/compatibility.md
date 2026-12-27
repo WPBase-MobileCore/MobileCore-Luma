@@ -8,8 +8,8 @@
 | --- | --- | --- |
 | 显示名 | MobileCore Luma | MobileCore Luma |
 | 程序集 | `LumiaLightroom` | `LumiaLightroom.Win10M` |
-| Package Identity Name | `LumiaLightroom.WP81`（保留） | `LumiaLightroom.Win10M`（保留） |
-| Publisher | `CN=LumiaLightroom`（保留） | `CN=LumiaLightroom`（保留） |
+| Package Identity Name | `MobileCore.Luma.WP81` | `MobileCore.Luma` |
+| Publisher | `CN=MegaApp-UwpProbe-Test` | `CN=MegaApp-UwpProbe-Test` |
 | PhoneProductId | `b7e2a1f3-4c5d-6e7f-8a9b-0c1d2e3f4a5b`（保留） | 同左（保留） |
 | 最低系统 | `6.3.1`（保留） | `10.0.15063.0`（保留） |
 | 目标 SDK | Windows Phone 8.1 | UAP `10.0.19041.0`（保留） |
@@ -38,8 +38,8 @@
 ## 签名与升级
 
 - PR 构建必须未签名，且不能获得生产 Secrets。
-- Release 证书主题必须严格等于现有 `CN=LumiaLightroom`；不匹配时构建失败，不能自动替换身份。
-- 若维护者决定迁移到组织证书，需要新分支/新版本规划：新 Identity/Publisher/PhoneProductId、旧数据导出/导入或受控迁移、并行发布窗口、回滚包和商店升级说明。本分支没有执行该迁移。
+- Release 证书主题必须严格等于 `CN=MegaApp-UwpProbe-Test`（与 MobileCore Store、Social 使用同一张证书）；不匹配时构建失败。
+- 本版本已将 Identity/Publisher 迁移到组织身份 `MobileCore.Luma` / `MobileCore.Luma.WP81` / `CN=MegaApp-UwpProbe-Test`，因此与旧 `CN=LumiaLightroom` 包不构成升级关系，需要先卸载旧版再安装；本地数据目录名未变，但旧包数据不会自动迁移。
 - 包内 Win2D/VCLibs PE 架构、.NET Native Framework/Runtime 和所有 PackageDependency 必须与实际 sibling APPX 满足性一起通过 CI 验证。
 
 ## 设备验证矩阵（待执行）

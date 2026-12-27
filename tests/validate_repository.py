@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WP = ROOT / "src" / "LumiaLightroom"
 UWP = ROOT / "src" / "LumiaLightroom.Win10M"
 EXPECTED_IDENTITIES = {
-    WP / "Package.appxmanifest": ("LumiaLightroom.WP81", "CN=LumiaLightroom", "0.3.18.6"),
-    UWP / "Package.appxmanifest": ("LumiaLightroom.Win10M", "CN=LumiaLightroom", "0.3.18.2"),
+    WP / "Package.appxmanifest": ("MobileCore.Luma.WP81", "CN=MegaApp-UwpProbe-Test", "0.3.18.7"),
+    UWP / "Package.appxmanifest": ("MobileCore.Luma", "CN=MegaApp-UwpProbe-Test", "0.3.18.3"),
 }
 PRODUCT_ID = "b7e2a1f3-4c5d-6e7f-8a9b-0c1d2e3f4a5b"
 

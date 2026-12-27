@@ -5,7 +5,7 @@
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   IgnorableNamespaces="uap mp">
 
-  <Identity Name="LumiaLightroom.Win10M" Publisher="CN=LumiaLightroom" Version="0.3.18.2" />
+  <Identity Name="MobileCore.Luma" Publisher="CN=MegaApp-UwpProbe-Test" Version="0.3.18.3" />
   <mp:PhoneIdentity PhoneProductId="b7e2a1f3-4c5d-6e7f-8a9b-0c1d2e3f4a5b" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
 
   <Properties>
