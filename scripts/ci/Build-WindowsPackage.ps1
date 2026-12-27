@@ -89,6 +89,8 @@ if ($Runtime -eq 'WP81') {
   & $buildMsbuild $Contract.Project /restore /nologo /v:minimal /m:1 `
     /p:Configuration=$Configuration /p:Platform=$Architecture `
     /p:TargetPlatformVersion=$($Contract.TargetVersion) `
+    /p:TargetPlatformMinVersion=$($Contract.ExpectedMinimum) `
+    /p:UwpPackageVersion=6.2.14 `
     /p:AppxPackageSigningEnabled=false
   Assert-NativeExitCode 'MSBuild restore (UWP)'
 }
@@ -106,6 +108,8 @@ if ($Runtime -eq 'WP81') {
   $buildArguments += '/p:VisualStudioVersion=14.0'
 } else {
   $buildArguments += "/p:TargetPlatformVersion=$($Contract.TargetVersion)"
+  $buildArguments += "/p:TargetPlatformMinVersion=$($Contract.ExpectedMinimum)"
+  $buildArguments += "/p:UwpPackageVersion=6.2.14"
 }
 & $buildMsbuild @buildArguments
 Assert-NativeExitCode "Build $Runtime $Architecture"

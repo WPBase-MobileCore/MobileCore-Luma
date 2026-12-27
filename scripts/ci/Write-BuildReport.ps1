@@ -67,7 +67,7 @@ $packagesRoot = Join-Path $OutputDirectory 'packages'
 $packages = if (Test-Path -LiteralPath $packagesRoot) {
   @(Get-ChildItem -LiteralPath $packagesRoot -Recurse -File -Filter '*.appx' | Sort-Object Name)
 } else { @() }
-if ($packages.Count -eq 0) {
+if (@($packages).Count -eq 0) {
   $markdown += "`nNo APPX was produced.`n"
 } else {
   $markdown += "`n| APPX | SHA-256 |`n| --- | --- |`n"
