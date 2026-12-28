@@ -30,6 +30,8 @@ namespace LumiaLightroom.Views
         private int _dragIndex = -1;
         private Windows.Foundation.Point _startPoint;
         private double _startCurveValue;
+        private ulong _pressTime;
+        private bool _requiresHold;
         private double _scrollStart;
         private bool _historyPushed;
         private bool _routeToScroll;
@@ -141,14 +143,13 @@ namespace LumiaLightroom.Views
 
         private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
         {
-            if (_pointerId != 0)
-            {
-                EndDrag();
-                e.Handled = true;
-                return;
-            }
-            if (!e.GetCurrentPoint(CurveCanvas).Properties.IsLeftButtonPressed) return;
-            var pt = e.GetCurrentPoint(CurveCanvas).Position;
+            var point = e.GetCurrentPoint(CurveCanvas);
+            var device = e.Pointer.PointerDeviceType;
+            if (_activePointer != null || !point.IsInContact) return;
+            if (device == Windows.Devices.Input.PointerDeviceType.Mouse && !point.Properties.IsLeftButtonPressed) return;
+            _requiresHold = device == Windows.Devices.Input.PointerDeviceType.Touch;
+            if (_requiresHold && !point.Properties.IsPrimary) return;
+            var pt = point.Position;
             float w = (float)CurveCanvas.ActualWidth;
             float h = (float)CurveCanvas.ActualHeight;
             if (w <= 0 || h <= 0) return;
@@ -165,19 +166,17 @@ namespace LumiaLightroom.Views
                     _pendingIndex = i;
                 }
             }
-            if (_pendingIndex >= 0)
-            {
-                _pointerId = e.Pointer.PointerId;
-                _activePointer = e.Pointer;
-                _startPoint = pt;
-                _startCurveValue = CurrentCurve[_pendingIndex];
-                _editGeneration = Session.EditGeneration;
-                _scrollViewer = FindParentScrollViewer(this);
-                _scrollStart = _scrollViewer?.VerticalOffset ?? 0;
-                _captured = CurveCanvas.CapturePointer(e.Pointer);
-                if (!_captured) EndDrag();
-                e.Handled = true;
-            }
+            _captured = CurveCanvas.CapturePointer(e.Pointer);
+            if (!_captured) return;
+            _pointerId = e.Pointer.PointerId;
+            _activePointer = e.Pointer;
+            _startPoint = e.GetCurrentPoint(null).Position;
+            _pressTime = point.Timestamp;
+            _startCurveValue = _pendingIndex >= 0 ? CurrentCurve[_pendingIndex] : 0;
+            _editGeneration = Session.EditGeneration;
+            _scrollViewer = FindParentScrollViewer(this);
+            _scrollStart = _scrollViewer?.VerticalOffset ?? 0;
+            e.Handled = true;
         }
 
         private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
@@ -188,20 +187,18 @@ namespace LumiaLightroom.Views
                 EndDrag();
                 return;
             }
-            var pt = e.GetCurrentPoint(CurveCanvas).Position;
-            if (_dragIndex < 0)
+            e.Handled = true;
+            var point = e.GetCurrentPoint(null);
+            var pt = point.Position;
+            if (_dragIndex < 0 && !_routeToScroll)
             {
                 double dx = Math.Abs(pt.X - _startPoint.X);
                 double dy = Math.Abs(pt.Y - _startPoint.Y);
-                if (dx < 8 && dy < 8) return;
-                if (dx > dy * 1.2)
-                {
-                    _routeToScroll = true;
-                }
-                else
-                {
-                    _dragIndex = _pendingIndex;
-                }
+                if (dx < 6 && dy < 6) return;
+                // Touch uses hold-to-edit because both operations use the vertical axis.
+                bool held = !_requiresHold || point.Timestamp >= _pressTime + 200000UL;
+                if (held && _pendingIndex >= 0) _dragIndex = _pendingIndex;
+                else _routeToScroll = true;
             }
 
             if (_routeToScroll)
@@ -209,7 +206,12 @@ namespace LumiaLightroom.Views
                 if (_scrollViewer != null)
                 {
                     double offset = _scrollStart + (_startPoint.Y - pt.Y);
-                    var ignored = _scrollViewer.ChangeView(null, Math.Max(0, offset), null);
+                    offset = Math.Max(0, Math.Min(_scrollViewer.ScrollableHeight, offset));
+#if WINDOWS_PHONE_APP
+                    _scrollViewer.ChangeView(null, offset, null);
+#else
+                    _scrollViewer.ChangeView(null, offset, null, true);
+#endif
                 }
             }
             else if (_dragIndex >= 0)
@@ -222,8 +224,15 @@ namespace LumiaLightroom.Views
         private void OnPointerReleased(object sender, PointerRoutedEventArgs e)
         {
             if (e.Pointer.PointerId != _pointerId) return;
-            if (_dragIndex >= 0) ApplyDrag(e.GetCurrentPoint(CurveCanvas).Position.Y);
+            if (_dragIndex >= 0 && _editGeneration == Session.EditGeneration)
+                ApplyDrag(e.GetCurrentPoint(null).Position.Y);
+            e.Handled = true;
             EndDrag();
+        }
+
+        private void OnPointerCanceled(object sender, PointerRoutedEventArgs e)
+        {
+            if (e.Pointer.PointerId == _pointerId) EndDrag();
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e) => EndDrag();

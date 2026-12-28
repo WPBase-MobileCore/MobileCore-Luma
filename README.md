@@ -1,6 +1,10 @@
 # MobileCore Luma（Luma）
 
-MobileCore Luma 是面向 **Windows Phone 8.1 Runtime AppX** 与 **Windows 10 Mobile/UWP** 的离线优先照片编辑器。项目保留原有双客户端、共享图像处理引擎和非破坏性编辑能力，没有重写应用。
+MobileCore Luma 是面向 **Windows Phone 8.1 Runtime AppX** 与 **Windows 10 Mobile/UWP** 的离线优先照片编辑器。两个客户端共享图像处理引擎，支持非破坏性编辑。
+
+## UWP 0.3.18.5
+
+手机通过左上角菜单展开导航，宽屏可固定侧栏。图库右上角可直接导入照片，空图库可打开样片。编辑工具在窄屏显示于预览下方，在宽屏显示于右侧。点选当前工具或按返回键可收起面板。
 
 ## 功能
 
@@ -44,7 +48,7 @@ MobileCore Luma 是面向 **Windows Phone 8.1 Runtime AppX** 与 **Windows 10 Mo
 - 崩溃日志串行追加，避免并发写丢失。
 - WP8.1 项目移除不适用的 .NET Native Release 标记。
 - 图库权限被拒绝时显示可直接点按的文件导入回退。
-- 首页内层导航失败显示错误和重试，不再静默空白。
+- UWP 首页由 SplitView 直接承载内容。创建页面失败时显示重试入口。
 
 启动日志写入 `LocalState\crash.log`，可通过设备门户取回。日志不得包含令牌、密码或完整授权 URL。
 
@@ -53,14 +57,14 @@ MobileCore Luma 是面向 **Windows Phone 8.1 Runtime AppX** 与 **Windows 10 Mo
 `Controls/TouchSlider.cs` 是两平台共享实现：
 
 1. 按下只记录手势，不修改数值。
-2. 超过 10 DIP 阈值后锁定主轴；斜向手势采用主轴优先。
+2. 触摸横移至少 8 DIP、鼠标横移至少 3 DIP，且横移超过纵移的 1.5 倍才进入调节。其余手势纵移达到 6 DIP 时锁定滚动，抬手前不再切轴。
 3. 水平拖动才修改参数，垂直手势路由到父级 `ScrollViewer`。
 4. 轨道点击不跳值；鼠标拖动和键盘方向键 / Home / End / PageUp / PageDown 可用。
 5. 跟踪 pointer id、捕获失败、捕获丢失、取消、卸载、多指和编辑世代；撤销或换图后旧手势不能继续写入。
-6. 一次完整拖动只压入一条撤销历史。
+6. 修改图片参数的拖动首次改变数值时记录一次撤销。导出质量不写入图片历史。
 7. 拖动期间使用 720px（虚化 480px）代理图做 leading + trailing 节流预览，停手后恢复完整效果链。
 
-曲线和预览焦点 / 图层拖动也使用 pointer id、移动阈值、捕获检查和单次历史。真机连续纵向滚动验收仍需在 WP8.1 / W10M 设备上执行。
+触控编辑曲线需先按住节点约 0.2 秒再拖动。直接上下滑动可滚动面板。真机连续纵向滚动验收仍需在 WP8.1 / W10M 设备上执行。
 
 ## 用户预设
 
@@ -78,14 +82,14 @@ MobileCore Luma 是面向 **Windows Phone 8.1 Runtime AppX** 与 **Windows 10 Mo
 
 - UWP 使用正式 `MobileCore-SDK` 的 OAuth、服务发现、更新和动态卡片接口。
 - WP8.1 不能直接引用 UAP SDK；必须使用兼容协议适配器，不能借用其他应用身份。
-- 最小 OAuth scopes 为 `profile.read`、`content.share`、`offline_access`。
+- UWP 基础登录仅申请 `profile.read`、`offline_access`。在分享页单独申请 `content.share`。
 - 照片和预设卡片使用 DynamicCardProtocol v2、服务端 `share_ref` 和用户确认后的 Social 草稿流程。
 - 确认后创建 `system/public` 内容解析 share，并把 `share_ref` 写入 Luma 深链；接收端可跨设备导入预设或打开成品图片。
 - 图片通过正式媒体上传服务处理，不把完整图片 Base64 放入卡片 JSON。
 - 分享图片通过重新渲染和 JPEG 编码移除敏感 EXIF，尤其是 GPS；本分支未实现元数据保留选项，未来若提供必须显式 opt-in。
 - WP8.1 Runtime 通过 `DataTransferManager.ShowShareUI()` 打开系统分享面板；该 API 不是 UWP 专属。
 
-**注册阻塞：** 仓库中没有 Luma 已分配的独立 App ID、回调 URI 或协议 URI。请勿猜测或复用其他第一方应用身份。配置示例和注册清单见 [`mobilecore.config.example.json`](mobilecore.config.example.json) 与 [`contracts/luma-app-registration.json`](contracts/luma-app-registration.json)。在维护者完成开发者平台注册前，在线账户 / 分享必须保持明确的未配置状态，本地功能继续可用。
+UWP 生产客户端和 `luma://auth/callback` 已在开发者中心登记。注册表 1.0.1 已发布照片和预设卡片，分享权限在发版时仍待审核。构建 UWP 发布包时使用平台签发的 Client ID 填写本地 `mobilecore.config.json`，参见 [配置示例](mobilecore.config.example.json) 和 [登记记录](contracts/luma-app-registration.json)。WP8.1 单独读取本地 `mobilecore.wp81.config.json`。请勿提交配置或跨平台复用客户端身份。
 
 ## 构建
 

@@ -8,7 +8,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
     d:DesignHeight="900" d:DesignWidth="400">
-    <ScrollViewer VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" ZoomMode="Disabled" IsVerticalRailEnabled="True" IsHorizontalRailEnabled="False" IsDeferredScrollingEnabled="False" ManipulationMode="System,TranslateY">
+    <ScrollViewer VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" ZoomMode="Disabled" IsVerticalRailEnabled="True" IsHorizontalRailEnabled="False" IsDeferredScrollingEnabled="False">
         <StackPanel Margin="4,4,16,76">
             <TextBlock Text="图层" Style="{StaticResource SectionHeader}" Margin="0,0,0,6"/>
             <Border Style="{StaticResource Card}">
@@ -37,7 +37,7 @@
                                 <TextBox Style="{StaticResource SliderValueBox}" Text="{Binding Value, ElementName=SizeSlider, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
                             </Border>
                         </Grid>
-                        <controls:TouchSlider x:Name="SizeSlider" TrackEditHistory="False" Style="{StaticResource AdjustSliderStyle}" Minimum="3" Maximum="40" StepFrequency="1" ValueChanged="OnSizeChanged"  HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
+                        <controls:TouchSlider x:Name="SizeSlider" IsEnabled="False" Style="{StaticResource AdjustSliderStyle}" Minimum="3" Maximum="40" StepFrequency="1" ValueChanged="OnSizeChanged"  HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                         <TextBlock Text="颜色" Style="{StaticResource SliderLabel}" VerticalAlignment="Center"/>

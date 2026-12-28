@@ -3,16 +3,12 @@ using LumiaLightroom.Data;
 using LumiaLightroom.Services;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Media.Animation;
+using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
 
 namespace LumiaLightroom.Views
 {
-    /// <summary>
-    /// 编辑器页（新布局）：照片大预览占满全屏，
-    /// 底部工具标签栏 + 可展开/折叠的工具面板，
-    /// 浮动操作按钮在右上角。
-    /// </summary>
+    /// <summary>窄屏在预览下方显示工具，宽屏在右侧显示工具。</summary>
     public sealed partial class EditorPage : Page
     {
         private bool _cropMode;
@@ -24,14 +20,6 @@ namespace LumiaLightroom.Views
         private bool _effectsLoaded;
         private bool _layersLoaded;
         private bool _exportLoaded;
-        private DispatcherTimer _panelAnimationTimer;
-        private DateTime _panelAnimationStarted;
-        private double _panelAnimationFrom;
-        private double _panelAnimationTo;
-        private bool _panelAnimationClosing;
-
-        private const double PanelAnimationDurationMs = 220;
-        private const double CommandBarHeightFallback = 52;
 
         public EditorPage()
         {
@@ -109,17 +97,13 @@ namespace LumiaLightroom.Views
             Preview?.CancelInteractions();
             if (_cropMode) ExitCropMode();
             _activeToolIndex = -1;
-            ToolContentPanel.Height = 0;
             ToolContentPanel.Visibility = Visibility.Collapsed;
-            StopPanelAnimation();
-            PreviewHost.Margin = new Thickness(0);
-            EditorCommandBar.IsHitTestVisible = true;
+            EditorCommandBar.Visibility = Visibility.Visible;
             EditPageContent.Visibility = Visibility.Collapsed;
             EffectsPageContent.Visibility = Visibility.Collapsed;
             LayersPageContent.Visibility = Visibility.Collapsed;
             ExportPageContent.Visibility = Visibility.Collapsed;
             CropBar.Visibility = Visibility.Collapsed;
-            CompareToggle.IsChecked = false;
             Preview.DragTarget = PreviewDragTarget.None;
             Preview.ShowOriginal = false;
             UpdateTabButtonStates();
@@ -172,7 +156,6 @@ namespace LumiaLightroom.Views
         private void ExpandToolPanel(int tabIndex)
         {
             Preview?.CancelInteractions();
-            bool panelWasVisible = ToolContentPanel.Visibility == Visibility.Visible;
             _activeToolIndex = tabIndex;
 
             // 确保工具内容面板可见
@@ -208,20 +191,7 @@ namespace LumiaLightroom.Views
                     break;
             }
 
-            double targetHeight = Math.Min(CalculateToolPanelHeight(), 420);
-            if (panelWasVisible)
-            {
-                // Switching tabs keeps the sheet in place; replaying the open animation
-                // would visibly collapse and re-expand the preview.
-                StopPanelAnimation();
-                ToolContentPanel.Height = targetHeight;
-                UpdatePreviewBottomMargin(targetHeight);
-            }
-            else
-            {
-                ToolContentPanel.Height = 0;
-                StartPanelAnimation(targetHeight, closing: false);
-            }
+            ArrangeTools(ActualWidth, ActualHeight);
             UpdateTabButtonStates();
 
             Preview?.Invalidate();
@@ -234,7 +204,7 @@ namespace LumiaLightroom.Views
         {
             Preview?.CancelInteractions();
             _activeToolIndex = -1;
-            StartPanelAnimation(0, closing: true);
+            ToolContentPanel.Visibility = Visibility.Collapsed;
             EditPageContent.Visibility = Visibility.Collapsed;
             EffectsPageContent.Visibility = Visibility.Collapsed;
             LayersPageContent.Visibility = Visibility.Collapsed;
@@ -244,101 +214,27 @@ namespace LumiaLightroom.Views
             UpdateTabButtonStates();
         }
 
-        private void StartPanelAnimation(double targetHeight, bool closing)
+        private void ArrangeTools(double width, double height)
         {
-            StopPanelAnimation();
-            _panelAnimationClosing = closing;
-            _panelAnimationFrom = ToolContentPanel.Visibility == Visibility.Visible
-                ? ToolContentPanel.Height
-                : 0;
-            _panelAnimationTo = Math.Max(0, targetHeight);
-            _panelAnimationStarted = DateTime.UtcNow;
-
-            if (!closing)
-            {
-                ToolContentPanel.Visibility = Visibility.Visible;
-            }
-
-            if (Math.Abs(_panelAnimationTo - _panelAnimationFrom) < 0.5)
-            {
-                CompletePanelAnimation();
-                return;
-            }
-
-            _panelAnimationTimer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromMilliseconds(16),
-            };
-            _panelAnimationTimer.Tick += OnPanelAnimationTick;
-            _panelAnimationTimer.Start();
+            bool wide = width >= 760 || (width >= 620 && width > height * 1.45);
+            Grid.SetRow(ToolContentPanel, wide ? 0 : 1);
+            Grid.SetColumn(ToolContentPanel, wide ? 1 : 0);
+            ToolContentPanel.Width = wide ? Math.Max(304, Math.Min(420, width * 0.4)) : double.NaN;
+            ToolContentPanel.Height = wide ? double.NaN : Math.Max(0, Math.Min(400, (height - 56) * 0.51));
+            ToolContentPanel.BorderThickness = wide ? new Thickness(1, 0, 0, 0) : new Thickness(0, 1, 0, 0);
         }
 
-        private void OnPanelAnimationTick(object sender, object e)
-        {
-            double progress = (DateTime.UtcNow - _panelAnimationStarted).TotalMilliseconds / PanelAnimationDurationMs;
-            if (progress >= 1)
-            {
-                CompletePanelAnimation();
-                return;
-            }
-
-            // Ease-out on open and ease-in on close.
-            double eased = _panelAnimationClosing
-                ? progress * progress
-                : 1 - Math.Pow(1 - progress, 3);
-            double height = _panelAnimationFrom + (_panelAnimationTo - _panelAnimationFrom) * eased;
-            ToolContentPanel.Height = height;
-            UpdatePreviewBottomMargin(height);
-        }
-
-        private void CompletePanelAnimation()
-        {
-            StopPanelAnimation();
-            ToolContentPanel.Height = _panelAnimationTo;
-            UpdatePreviewBottomMargin(_panelAnimationTo);
-            if (_panelAnimationClosing)
-            {
-                ToolContentPanel.Visibility = Visibility.Collapsed;
-                PreviewHost.Margin = new Thickness(0);
-            }
-        }
-
-        private void StopPanelAnimation()
-        {
-            if (_panelAnimationTimer == null) return;
-            _panelAnimationTimer.Stop();
-            _panelAnimationTimer.Tick -= OnPanelAnimationTick;
-            _panelAnimationTimer = null;
-        }
-
-        private void UpdatePreviewBottomMargin(double panelHeight)
-        {
-            double commandBarHeight = EditorCommandBar.ActualHeight > 0
-                ? EditorCommandBar.ActualHeight
-                : CommandBarHeightFallback;
-            PreviewHost.Margin = new Thickness(0, 0, 0, commandBarHeight + panelHeight);
-        }
-
-        /// <summary>
-        /// 计算工具面板的目标高度（占屏幕高度的 40% 或固定最大高度）
-        /// </summary>
-        private double CalculateToolPanelHeight()
-        {
-            // 获取可用高度
-            double availableHeight = RootGrid.ActualHeight;
-            // 工具面板最大高度：可用高度的 50%，但不超过 400px
-            double maxHeight = Math.Min(availableHeight * 0.5, 360);
-            // 最小高度：200px
-            return Math.Max(maxHeight, 180);
-        }
-
-        /// <summary>
-        /// 更新标签按钮的视觉状态
-        /// </summary>
         private void UpdateTabButtonStates()
         {
-            // 这里可以通过 VisualStateManager 或手动设置样式来实现
-            // 简单起见，这里只是占位，实际项目中可以添加选中状态的样式
+            var tabs = new[] { TabAdjust, TabEffects, TabLayers, TabExport };
+            var accent = (Brush)Application.Current.Resources["AccentBrush"];
+            var normal = (Brush)Application.Current.Resources["TextPrimaryBrush"];
+            var clear = new SolidColorBrush(Windows.UI.Colors.Transparent);
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                tabs[i].Foreground = i == _activeToolIndex ? accent : normal;
+                tabs[i].BorderBrush = i == _activeToolIndex ? accent : clear;
+            }
         }
 
         // ---- 延迟加载工具页面 ----
@@ -415,29 +311,13 @@ namespace LumiaLightroom.Views
             }
         }
 
-        // ---- 更多操作菜单 ----
-
-        private void OnMoreActionsClick(object sender, RoutedEventArgs e)
-        {
-            // Flyout 已经通过 XAML 定义，这里不需要额外处理
-        }
-
-        // ---- 浮动操作按钮 ----
-
-        private void OnCompareChanged(object sender, RoutedEventArgs e)
-        {
-            if (Preview != null)
-            {
-                Preview.ShowOriginal = CompareToggle.IsChecked == true;
-            }
-        }
-
         // ---- 裁剪相关 ----
 
         private void OnCropButtonClick(object sender, RoutedEventArgs e)
         {
             if (_cropMode) return;
             Preview?.CancelInteractions();
+            CollapseToolPanel();
             _cropMode = true;
             _cropBefore = EditHistory.Capture(PhotoSession.Current);
             _cropGeneration = PhotoSession.Current.EditGeneration;
@@ -445,7 +325,7 @@ namespace LumiaLightroom.Views
             // 裁剪框针对当前已经裁剪后的画面；应用时把草稿合并回现有边距
             Preview.BeginCrop();
             CropBar.Visibility = Visibility.Visible;
-            EditorCommandBar.IsHitTestVisible = false;
+            EditorCommandBar.Visibility = Visibility.Collapsed;
             Preview.IsHitTestVisible = true;
             CropStatusText.Text = "拖边/角调整，拖框内移动";
         }
@@ -512,7 +392,7 @@ namespace LumiaLightroom.Views
             _cropBefore = null;
             Preview.CancelCrop();
             CropBar.Visibility = Visibility.Collapsed;
-            EditorCommandBar.IsHitTestVisible = true;
+            EditorCommandBar.Visibility = Visibility.Visible;
         }
 
         private void OnCropRatioClick(object sender, RoutedEventArgs e)
@@ -663,16 +543,7 @@ namespace LumiaLightroom.Views
 
         private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
         {
-            // 如果工具面板是展开的，重新计算高度
-            if (_activeToolIndex >= 0 && ToolContentPanel.Visibility == Visibility.Visible)
-            {
-                double newHeight = CalculateToolPanelHeight();
-                if (_panelAnimationTimer == null)
-                {
-                    ToolContentPanel.Height = Math.Min(newHeight, 420);
-                    UpdatePreviewBottomMargin(ToolContentPanel.Height);
-                }
-            }
+            if (_activeToolIndex >= 0) ArrangeTools(e.NewSize.Width, e.NewSize.Height);
         }
     }
 }

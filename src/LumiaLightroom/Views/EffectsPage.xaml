@@ -23,7 +23,7 @@
             <Setter Property="Margin" Value="0,0,4,0"/>
         </Style>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" ZoomMode="Disabled" IsVerticalRailEnabled="True" IsHorizontalRailEnabled="False" IsDeferredScrollingEnabled="False" ManipulationMode="System,TranslateY">
+    <ScrollViewer VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" ZoomMode="Disabled" IsVerticalRailEnabled="True" IsHorizontalRailEnabled="False" IsDeferredScrollingEnabled="False">
         <StackPanel Margin="8,4,12,76">
             <!-- 虚化 -->
             <TextBlock Text="虚化" Style="{StaticResource SectionHeader}"/>

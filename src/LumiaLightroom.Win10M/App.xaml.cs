@@ -8,7 +8,7 @@ using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
-using Windows.UI.Popups;
+using LumiaLightroom.MobileCore;
 
 namespace LumiaLightroom
 {
@@ -92,76 +92,75 @@ namespace LumiaLightroom
 
         private void OnNavigated(object sender, NavigationEventArgs e)
         {
-            Frame frame = sender as Frame;
-            if (frame != null)
-            {
-                try
-                {
-                    SystemNavigationManager.GetForCurrentView().AppViewBackButtonVisibility =
-                        frame.CanGoBack ? AppViewBackButtonVisibility.Visible : AppViewBackButtonVisibility.Collapsed;
-                }
-                catch (Exception ex) { LogCrash("BackButtonVisibility", ex); }
-            }
+            UpdateBackButton(sender as Frame);
         }
 
-        protected override async void OnActivated(IActivatedEventArgs args)
+        internal static void UpdateBackButton(Frame frame)
+        {
+            if (frame == null) return;
+            var home = frame.Content as Views.HomePage;
+            try
+            {
+                SystemNavigationManager.GetForCurrentView().AppViewBackButtonVisibility =
+                    frame.CanGoBack || (home != null && home.CanGoBack)
+                    ? AppViewBackButtonVisibility.Visible : AppViewBackButtonVisibility.Collapsed;
+            }
+            catch (Exception ex) { LogCrash("BackButtonVisibility", ex); }
+        }
+
+        protected override void OnActivated(IActivatedEventArgs args)
         {
             base.OnActivated(args);
             var protocol = args as ProtocolActivatedEventArgs;
             if (protocol != null)
             {
-                await HandleProtocolActivationAsync(protocol.Uri);
+                HandleProtocolActivation(protocol.Uri);
                 return;
             }
         }
 
-        private async System.Threading.Tasks.Task HandleProtocolActivationAsync(Uri uri)
+        private void HandleProtocolActivation(Uri uri)
         {
             try
             {
                 if (_startupException != null) throw _startupException;
-                Frame rootFrame = EnsureRootFrame();
                 string requestedSection;
                 bool isCallback;
-                if (!LumiaLightroom.MobileCore.LumaSharePolicy.TryGetActivationRoute(uri, out requestedSection, out isCallback))
-                    throw new InvalidOperationException("不是 Luma 注册的深链接。");
-                var runtime = Services.MobileCoreRuntime.Current;
+                if (!LumaSharePolicy.TryGetActivationRoute(uri, out requestedSection, out isCallback)) return;
+
+                var root = EnsureRootFrame();
+                var home = root.Content as Views.HomePage;
+                if (home == null)
+                {
+                    if (root.CanGoBack && root.BackStack[root.BackStack.Count - 1].SourcePageType == typeof(Views.HomePage))
+                        root.GoBack();
+                    else
+                        root.Navigate(typeof(Views.HomePage), "library");
+                    home = root.Content as Views.HomePage;
+                }
+                Window.Current.Activate();
+                if (home == null) return;
                 if (isCallback)
                 {
-                    await runtime.EnsureInitializedAsync();
-                    if (!runtime.Config.IsEnabled) throw new InvalidOperationException(runtime.Config.DisabledReason);
-                    await runtime.Account.CompleteCallbackAsync(uri, System.Threading.CancellationToken.None);
+                    home.CompleteSignIn(uri);
+                    return;
                 }
-                object parameter = requestedSection;
-                if (!isCallback)
-                {
-                    LumiaLightroom.MobileCore.LumaShareKind kind;
-                    string contentId;
-                    string shareRef;
-                    if (!LumiaLightroom.MobileCore.LumaSharePolicy.TryParseContentDeepLink(uri, out kind, out contentId, out shareRef))
-                        throw new InvalidOperationException("不是 Luma 注册的内容深链接。");
-                    parameter = new LumiaLightroom.MobileCore.LumaContentActivation
+
+                LumaShareKind kind;
+                string contentId, shareRef;
+                if (LumaSharePolicy.TryParseContentDeepLink(uri, out kind, out contentId, out shareRef))
+                    home.ActivateSection(new LumaContentActivation
                     {
                         Kind = kind, ContentId = contentId, ShareRef = shareRef
-                    };
-                }
-                rootFrame.Navigate(typeof(Views.HomePage), parameter);
-                Window.Current.Activate();
+                    });
             }
             catch (Exception error)
             {
-                LogCrash("ProtocolActivation", error);
-                try
-                {
-                    Frame rootFrame = EnsureRootFrame();
-                    rootFrame.Navigate(typeof(Views.HomePage), "library");
-                    Window.Current.Activate();
-                    await new MessageDialog("协议激活失败：" + error.Message).ShowAsync();
-                }
-                catch (Exception fallbackError)
-                {
-                    LogCrash("ProtocolActivation.Fallback", fallbackError);
-                }
+                // Never write the callback URI, code or state to the crash log.
+                LogCrash("ProtocolActivation", new Exception(error.GetType().Name + " " + error.HResult));
+                if (Window.Current.Content == null)
+                    Window.Current.Content = CreateStartupFallback(new Exception("无法打开链接。"));
+                Window.Current.Activate();
             }
         }
 

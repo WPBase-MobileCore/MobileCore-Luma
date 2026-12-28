@@ -72,6 +72,7 @@ reasonix.toml
 
 # Local MobileCore registration/secrets
 mobilecore.config.json
+mobilecore.wp81.config.json
 *.secrets.json
 
 # OS

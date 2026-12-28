@@ -13,8 +13,6 @@ namespace LumiaLightroom.Services
 
         public async Task<LumaUpdateSnapshot> CheckAsync(CancellationToken cancellationToken)
         {
-            if (!_config.IsEnabled)
-                return new LumaUpdateSnapshot { Notes = _config.DisabledReason };
             cancellationToken.ThrowIfCancellationRequested();
             try
             {

@@ -4,7 +4,6 @@ using LumiaLightroom.Models;
 using LumiaLightroom.Services;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Navigation;
 
 namespace LumiaLightroom.Views
 {
@@ -19,19 +18,12 @@ namespace LumiaLightroom.Views
         public WorksPage()
         {
             InitializeComponent();
-            NavigationCacheMode = NavigationCacheMode.Required;
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
-            Loaded += (s, e) =>
-            {
-                if (WorkGrid != null)
-                {
-                    WorkGrid.PointerPressed += OnPhotoPointerPressed;
-                    WorkGrid.PointerMoved += OnPhotoPointerMoved;
-                    WorkGrid.PointerReleased += OnPhotoPointerReleased;
-                    WorkGrid.PointerCaptureLost += OnPhotoPointerReleased;
-                }
-            };
+            WorkGrid.PointerPressed += OnPhotoPointerPressed;
+            WorkGrid.PointerMoved += OnPhotoPointerMoved;
+            WorkGrid.PointerReleased += OnPhotoPointerReleased;
+            WorkGrid.PointerCaptureLost += OnPhotoPointerReleased;
         }
 
         private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -44,13 +36,6 @@ namespace LumiaLightroom.Views
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
             WorksLibrary.Current.Changed -= OnWorksChanged;
-        }
-
-        protected override async void OnNavigatedTo(NavigationEventArgs e)
-        {
-            base.OnNavigatedTo(e);
-            await WorksLibrary.Current.ReloadAsync();
-            UpdateEmptyState();
         }
 
         private void OnWorksChanged(object sender, EventArgs e) => UpdateEmptyState();
@@ -134,19 +119,8 @@ namespace LumiaLightroom.Views
             try
             {
                 PhotoSession.Current.SetFile(photo.File);
-                if (Frame != null)
-                {
-                    // 作品页嵌在 HomePage 的 Frame 里时，用根 Frame 导航到编辑器
-                    var root = Window.Current.Content as Frame;
-                    if (root != null)
-                    {
-                        root.Navigate(typeof(EditorPage));
-                    }
-                    else
-                    {
-                        Frame.Navigate(typeof(EditorPage));
-                    }
-                }
+                var root = Window.Current.Content as Frame;
+                if (root != null) root.Navigate(typeof(EditorPage));
             }
             catch (Exception ex)
             {

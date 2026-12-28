@@ -95,14 +95,14 @@
 
 1. **WP8.1 Hosted 组合非官方**：完整构建、ordinary CI 和包校验均已通过，但该组合不属于微软官方支持矩阵。
 2. **设备验收未执行**：本地签名包已生成，但 UWP/WP8.1 APPX 未安装、未真机启动。冷启动、权限拒绝、大图、纵向滚动、撤销/重做、OAuth PKCE、媒体 resumable upload、Social 渲染/发布和更新接口都未在设备上运行。
-3. **开发者平台登记缺失**：没有 Luma 独立 App ID、ClientId、回调/协议登记或服务端模板记录。`contracts/luma-app-registration.json` 是 `not_submitted` 草稿，不是登记证明。
+3. **UWP 0.3.18.5 登记更新**。生产客户端和动态卡片注册表 1.0.1 已激活，基础权限已生效，content.share 待平台审核。WP8.1 仍需单独登记。
 4. **跨设备解析已实现但未验收**：依赖开发者平台登记、服务端 `system/public` share 语义和真机验证，尚未端到端运行。
 5. **身份已迁移**：Identity 已改为 `MobileCore.Luma` / `MobileCore.Luma.WP81`，Publisher 改为 `CN=MegaApp-UwpProbe-Test`，与商店证书一致；旧包需卸载后重装。
 6. **Store 签名 secret 不能由 API 直接复用**：需要维护者完成组织/环境级 secret 配置。
 
 ## 维护者下一步
 
-1. 在开发者平台提交 `contracts/luma-app-registration.json`，核对服务端返回的模板 compact 原文、哈希、allowed domains 与 open/import/web 策略。
+1. 在开发者平台跟进 content.share 的审核结果。UWP 卡片已登记，勿重复创建客户端。
 2. 将平台签发的 ClientId/RedirectUri 写入被 gitignore 的 `mobilecore.config.json`；不要提交凭证。
 3. 查看最新 WP8.1 探针日志；若失败，按真实错误继续修复，不阻塞 UWP。
 4. 将 Store 的 `UWP_PFX_BASE64` / `UWP_PFX_PASSWORD` 同值配置为组织 secret 并授权 Luma，或复制到 Luma `release` environment。

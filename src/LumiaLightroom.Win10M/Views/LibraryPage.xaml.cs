@@ -7,12 +7,9 @@ using LumiaLightroom.Models;
 using LumiaLightroom.Services;
 using Windows.Storage;
 using Windows.Storage.Pickers;
-using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media;
-using Windows.UI.Xaml.Navigation;
 
 namespace LumiaLightroom.Views
 {
@@ -30,16 +27,13 @@ namespace LumiaLightroom.Views
         private bool _cameraOnly = true; // 默认相机胶卷
         private bool _newestFirst = true;
         private int _loadGeneration;
-        private bool _canImportFromEmptyText;
 
         public LibraryPage()
         {
             InitializeComponent();
-            NavigationCacheMode = NavigationCacheMode.Required;
             UpdateViewModeButtons();
             UpdateSourceButtons();
             UpdateSortButton();
-            EmptyText.Tapped += OnEmptyTextTapped;
             Loaded += OnPageLoaded;
             foreach (ListViewBase view in new ListViewBase[] { PhotoGrid, PhotoList })
             {
@@ -52,6 +46,9 @@ namespace LumiaLightroom.Views
 
         private async void OnPageLoaded(object sender, RoutedEventArgs e)
         {
+            var file = PhotoSession.Current.File;
+            SampleImage.Visibility = file == null ? Visibility.Visible : Visibility.Collapsed;
+            SampleButton.Content = file == null ? "编辑样片" : "继续编辑";
             if (_allPhotos.Count == 0) await ReloadAsync();
         }
 
@@ -63,13 +60,12 @@ namespace LumiaLightroom.Views
                 foreach (Photo p in source) _allPhotos.Add(p);
             }
             ApplySortAndBind();
-            _canImportFromEmptyText = false;
             EmptyText.Foreground = (SolidColorBrush)Application.Current.Resources["TextSecondaryBrush"];
-            EmptyText.Visibility = Photos.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            EmptyPanel.Visibility = Photos.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             if (Photos.Count == 0)
             {
                 EmptyText.Text = _cameraOnly
-                    ? "相机胶卷里还没有照片。\n可点「全部图片」或「导入照片」。"
+                    ? "胶卷里还没有照片。可切换到「全部」或导入照片。"
                     : "没有可显示的照片。";
             }
         }
@@ -78,7 +74,6 @@ namespace LumiaLightroom.Views
         {
             int generation = ++_loadGeneration;
             bool cameraOnly = _cameraOnly;
-            _canImportFromEmptyText = false;
             try
             {
                 var cached = LibraryCache.GetCached(cameraOnly);
@@ -86,7 +81,7 @@ namespace LumiaLightroom.Views
                 else
                 {
                     EmptyText.Text = cameraOnly ? "正在读取相机胶卷…" : "正在读取图片库…";
-                    EmptyText.Visibility = Visibility.Visible;
+                    EmptyPanel.Visibility = Visibility.Visible;
                 }
 
                 var loaded = await LibraryCache.LoadAsync(cameraOnly);
@@ -108,18 +103,15 @@ namespace LumiaLightroom.Views
 
         private void ShowImportFallback(string message)
         {
-            _canImportFromEmptyText = true;
-            EmptyText.Text = message + "\n\n点这里直接导入照片（无需图库权限）。";
-            EmptyText.Foreground = (SolidColorBrush)Application.Current.Resources["AccentBrush"];
-            EmptyText.Visibility = Visibility.Visible;
+            EmptyText.Text = message + "\n也可通过右上角的「导入照片」选择文件。";
+            EmptyPanel.Visibility = Visibility.Visible;
         }
 
-        private void OnEmptyTextTapped(object sender, TappedRoutedEventArgs e)
+        private void OnSampleClick(object sender, RoutedEventArgs e)
         {
-            if (_canImportFromEmptyText)
-            {
-                OnImportClick(EmptyText, new RoutedEventArgs());
-            }
+            // An empty session renders the built-in image. Keep any existing edits.
+            var root = Window.Current.Content as Frame;
+            if (root != null) root.Navigate(typeof(EditorPage));
         }
 
         private async Task LoadDetailsBatchAsync(IReadOnlyList<Photo> photos, int generation)
@@ -162,7 +154,7 @@ namespace LumiaLightroom.Views
             FrameworkElement element = sender as FrameworkElement;
             if (element == null || element.Tag == null) return;
             bool camera = string.Equals(element.Tag as string, "camera", StringComparison.OrdinalIgnoreCase);
-            if (camera == _cameraOnly && _allPhotos.Count > 0) return;
+            if (camera == _cameraOnly && _allPhotos.Count > 0) { UpdateSourceButtons(); return; }
             _cameraOnly = camera;
             UpdateSourceButtons();
 
@@ -201,7 +193,7 @@ namespace LumiaLightroom.Views
         {
             if (SortButton == null) return;
             var accent = (SolidColorBrush)Application.Current.Resources["AccentBrush"];
-            SortButton.Label = _newestFirst ? "最新在前" : "最旧在前";
+            SortButton.Content = _newestFirst ? "最新在前" : "最旧在前";
             SortButton.Foreground = accent;
         }
 
@@ -239,17 +231,10 @@ namespace LumiaLightroom.Views
 
         private void UpdateViewModeButtons()
         {
-            var accent = (SolidColorBrush)Application.Current.Resources["AccentBrush"];
-            var secondary = (SolidColorBrush)Application.Current.Resources["TextSecondaryBrush"];
-            ViewTilesButton.IsChecked = _viewMode == 0;
-            ViewThumbsButton.IsChecked = _viewMode == 1;
-            ViewListButton.IsChecked = _viewMode == 2;
-            ViewTilesButton.Foreground = _viewMode == 0 ? accent : secondary;
-            ViewThumbsButton.Foreground = _viewMode == 1 ? accent : secondary;
-            ViewListButton.Foreground = _viewMode == 2 ? accent : secondary;
+            ViewIcon.Glyph = _viewMode == 0 ? "\uE80A" : _viewMode == 1 ? "\uE8A9" : "\uE8FD";
         }
 
-        private async void OnImportClick(object sender, RoutedEventArgs e)
+        public async Task ImportAsync()
         {
             try
             {

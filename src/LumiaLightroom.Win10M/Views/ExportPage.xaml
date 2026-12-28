@@ -14,7 +14,7 @@
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollMode="Disabled"
                   HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="8,4,12,76">
+        <StackPanel Margin="8,4,12,20">
             <TextBlock Text="格式" Style="{StaticResource SectionHeader}"/>
             <Border Style="{StaticResource Card}">
                 <StackPanel Orientation="Horizontal">
@@ -47,7 +47,6 @@
                             Minimum="1" Maximum="100" Value="92" StepFrequency="1"
                             HorizontalAlignment="Stretch"
                             Foreground="{StaticResource AccentBrush}"
-                            Background="{StaticResource TrackBrush}"
                             IsThumbToolTipEnabled="False"
                             ValueChanged="OnQualityChanged"/>
                 </StackPanel>

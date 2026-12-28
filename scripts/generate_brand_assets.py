@@ -1,80 +1,66 @@
 #!/usr/bin/env python3
-"""Generate the MobileCore Luma raster brand assets without external services."""
+"""Render Luma's six aperture blades, live tiles and splash screens with Pillow."""
+import math
 from pathlib import Path
+
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / "src" / "LumiaLightroom" / "Assets"
-BG = (24, 28, 34, 255)
-CYAN = (96, 205, 255, 255)
-WHITE = (243, 246, 250, 255)
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-
-
-def font(size):
-    return ImageFont.truetype(FONT, size)
+ROOT = Path(__file__).resolve().parents[1] / "src"
+ASSETS = ROOT / "LumiaLightroom" / "Assets"
+BG = "#10182F"
+BLADES = ("#FFDB86", "#FFA45D", "#FF705F", "#EA608C", "#AD82ED", "#818AFF")
+SCALE = 6
 
 
 def mark(draw, cx, cy, radius):
-    width = max(2, radius // 12)
-    draw.ellipse((cx - radius, cy - radius, cx + radius, cy + radius), outline=CYAN, width=width)
-    inner = int(radius * 0.58)
-    draw.arc((cx - inner, cy - inner, cx + inner, cy + inner), 25, 305, fill=WHITE, width=width)
-    draw.line((cx - radius * 0.72, cy + radius * 0.72, cx + radius * 0.72, cy - radius * 0.72), fill=CYAN, width=width)
-    draw.polygon([(cx + radius * 0.18, cy - radius * 0.62),
-                  (cx + radius * 0.72, cy - radius * 0.72),
-                  (cx + radius * 0.62, cy - radius * 0.18)], fill=WHITE)
+    # Each vane sweeps from the rim towards a smaller rotated aperture.
+    def point(degrees, distance):
+        angle = math.radians(degrees)
+        return (SCALE * (cx + radius * distance * math.cos(angle)),
+                SCALE * (cy + radius * distance * math.sin(angle)))
+
+    for i, color in enumerate(BLADES):
+        start = i * 60 - 118
+        outer = [point(start + a, 1) for a in range(56)]
+        inner = [point(start + 42 + a, .39) for a in range(50, -1, -1)]
+        draw.polygon(outer + inner, fill=color)
 
 
-def centered_text(draw, text, y, size, fill=WHITE):
-    f = font(size)
-    box = draw.textbbox((0, 0), text, font=f)
-    draw.text(((draw._image.width - (box[2] - box[0])) / 2, y), text, font=f, fill=fill)
-
-
-def square(name, size, show_name=False):
-    im = Image.new("RGBA", (size, size), BG)
-    d = ImageDraw.Draw(im)
-    radius = int(size * (0.27 if show_name else 0.34))
-    cy = int(size * (0.40 if show_name else 0.50))
-    mark(d, size // 2, cy, radius)
-    if show_name:
-        centered_text(d, "LUMA", int(size * 0.73), max(10, int(size * 0.13)))
-    im.save(ASSETS / name)
-
-
-def wide():
-    im = Image.new("RGBA", (310, 150), BG)
-    d = ImageDraw.Draw(im)
-    mark(d, 78, 75, 43)
-    d.text((137, 48), "LUMA", font=font(34), fill=WHITE)
-    d.text((139, 91), "MobileCore", font=font(14), fill=CYAN)
-    im.save(ASSETS / "Wide310x150Logo.png")
-
-
-def splash(path, size):
-    im = Image.new("RGBA", size, BG)
-    d = ImageDraw.Draw(im)
-    w, h = size
-    radius = int(min(w, h) * 0.16)
-    cy = int(h * 0.43)
-    mark(d, w // 2, cy, radius)
-    centered_text(d, "MobileCore Luma", int(h * 0.62), max(18, int(min(w, h) * 0.055)))
-    centered_text(d, "PHOTO EDITING", int(h * 0.70), max(10, int(min(w, h) * 0.026)), CYAN)
-    im.save(path)
-
-
-def main():
-    square("Square44x44Logo.png", 44)
-    square("Square71x71Logo.png", 71)
-    square("Square150x150Logo.png", 150, show_name=True)
-    square("Square310x310Logo.png", 310, show_name=True)
-    square("StoreLogo.png", 50)
-    wide()
-    splash(ASSETS / "SplashScreen.png", (480, 800))
-    splash(ROOT / "src" / "LumiaLightroom.Win10M" / "Assets" / "SplashScreen.png", (620, 300))
-    print("Generated MobileCore Luma assets in", ASSETS)
+def render(path, width, height, layout="square"):
+    image = Image.new("RGBA", (width * SCALE, height * SCALE), BG)
+    draw = ImageDraw.Draw(image)
+    if layout == "square":
+        mark(draw, width / 2, height / 2, width * .39)
+    else:
+        portrait = height > width
+        r = min(width, height) * (.165 if portrait else .29)
+        size = round(r * (.8 if portrait else .93) * SCALE)
+        for name in ("seguisb.ttf", "DejaVuSans-Bold.ttf"):
+            try:
+                font = ImageFont.truetype(name, size)
+                break
+            except OSError:
+                continue
+        else:
+            raise RuntimeError("Install Segoe UI Semibold or DejaVu Sans Bold")
+        left, top, right, bottom = draw.textbbox((0, 0), "Luma", font=font)
+        label_width = (right - left) / SCALE
+        if portrait:
+            mark(draw, width / 2, height * .43, r)
+            x, y = (width - label_width) / 2, height * .61
+        else:
+            x = (width + 2.55 * r - label_width) / 2
+            y = height / 2
+            mark(draw, x - 1.55 * r, y, r)
+        draw.text((x * SCALE - left, y * SCALE - (top + bottom) / 2),
+                  "Luma", font=font, fill="#FFF6EA")
+    image.resize((width, height), Image.Resampling.LANCZOS).save(path)
 
 
 if __name__ == "__main__":
-    main()
+    for side in (44, 71, 150, 310):
+        render(ASSETS / f"Square{side}x{side}Logo.png", side, side)
+    render(ASSETS / "StoreLogo.png", 50, 50)
+    render(ASSETS / "Wide310x150Logo.png", 310, 150, "wide")
+    render(ASSETS / "SplashScreen.png", 480, 800, "splash")
+    render(ROOT / "LumiaLightroom.Win10M" / "Assets" / "SplashScreen.png", 620, 300, "splash")

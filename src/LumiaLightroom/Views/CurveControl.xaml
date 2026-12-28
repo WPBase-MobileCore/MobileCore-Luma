@@ -27,6 +27,8 @@
                     BorderThickness="2" BorderBrush="{StaticResource TextSecondaryBrush}"
                     MinWidth="0" Padding="10,4,10,4" FontSize="12"/>
         </StackPanel>
+        <TextBlock Text="按住节点再上下拖动，直接滑动可翻页" FontSize="12" TextWrapping="Wrap"
+                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6"/>
         <Border Background="#111111" BorderBrush="{StaticResource DividerBrush}" BorderThickness="1" Height="170">
             <canvas:CanvasControl x:Name="CurveCanvas"
                                   UseSharedDevice="True"
@@ -34,8 +36,8 @@
                                   PointerPressed="OnPointerPressed"
                                   PointerMoved="OnPointerMoved"
                                   PointerReleased="OnPointerReleased"
-                                   PointerCanceled="OnPointerReleased"
-                                   PointerCaptureLost="OnPointerReleased"
+                                   PointerCanceled="OnPointerCanceled"
+                                   PointerCaptureLost="OnPointerCanceled"
                                    ManipulationMode="None"/>
         </Border>
     </StackPanel>

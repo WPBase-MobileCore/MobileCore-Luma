@@ -4,10 +4,18 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollMode="Auto" HorizontalScrollMode="Disabled">
         <StackPanel Margin="20,12,20,28" MaxWidth="720">
-            <TextBlock Text="MobileCore Luma" FontSize="30" FontWeight="Light"
-                       Foreground="{StaticResource TextPrimaryBrush}" />
-            <TextBlock x:Name="VersionText" Margin="0,4,0,16" FontSize="14"
-                       Foreground="{StaticResource TextSecondaryBrush}" />
+            <Grid Margin="0,4,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Image Source="ms-appx:///Assets/Square150x150Logo.png" Width="68" Height="68"/>
+                <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="MobileCore Luma" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="VersionText" Margin="0,4,0,0" FontSize="14"
+                               Foreground="{StaticResource TextSecondaryBrush}" />
+                </StackPanel>
+            </Grid>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="离线优先的照片编辑器" FontSize="18"
@@ -22,7 +30,7 @@
                     <TextBlock Text="升级与数据" FontSize="18" Foreground="{StaticResource TextPrimaryBrush}" />
                     <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" FontSize="14"
                                Foreground="{StaticResource TextSecondaryBrush}"
-                               Text="本次品牌迁移保留原有 Package Identity、Publisher、PhoneProductId 和本地数据位置。安装升级请使用与设备和原版本匹配的签名包。" />
+                               Text="升级时请选择与设备架构、已安装包身份和签名匹配的安装包。卸载前请备份本地作品和预设。" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">

@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using LumiaLightroom.MobileCore;
@@ -9,7 +9,8 @@ namespace LumiaLightroom.Services
 {
     public sealed class UwpAccountService : ILumaAccountService
     {
-        private static readonly string[] Scopes = { "profile.read", "content.share", "offline_access" };
+        private static readonly string[] BasicScopes = { "profile.read", "offline_access" };
+        private static readonly string[] ShareScopes = { "profile.read", "content.share", "offline_access" };
         private readonly LumaMobileCoreConfig _config;
         private MobileCoreClient _client;
         public bool IsEnabled { get { return _config.IsEnabled && _client != null; } }
@@ -24,7 +25,16 @@ namespace LumiaLightroom.Services
             try
             {
                 var user = await _client.GetUserInfoAsync();
-                return Snapshot(user);
+                cancellationToken.ThrowIfCancellationRequested();
+                var result = Snapshot(user);
+                string scope = user.Scope;
+                if (string.IsNullOrEmpty(scope))
+                {
+                    var saved = await new DurableTokenStore(_config.ClientId).LoadAsync();
+                    scope = saved?.Scope;
+                }
+                result.CanShare = (scope ?? "").Split(' ').Contains("content.share");
+                return result;
             }
             catch (OAuthClientException error) when (error.Code == "not_authenticated")
             {
@@ -32,12 +42,23 @@ namespace LumiaLightroom.Services
             }
         }
 
-        public async Task LaunchSignInAsync(CancellationToken cancellationToken)
+        public Task LaunchSignInAsync(CancellationToken cancellationToken)
+        {
+            return LaunchAsync(BasicScopes, cancellationToken);
+        }
+
+        public Task LaunchShareAuthorizationAsync(CancellationToken cancellationToken)
+        {
+            return LaunchAsync(ShareScopes, cancellationToken);
+        }
+
+        private async Task LaunchAsync(string[] scopes, CancellationToken cancellationToken)
         {
             RequireEnabled();
             cancellationToken.ThrowIfCancellationRequested();
             await _client.OAuth.CancelAuthorizationAsync();
-            await _client.LaunchSignInAsync(Scopes);
+            cancellationToken.ThrowIfCancellationRequested();
+            await _client.LaunchSignInAsync(scopes);
         }
 
         public async Task<LumaAccountSnapshot> CompleteCallbackAsync(Uri callback, CancellationToken cancellationToken)
@@ -59,22 +80,23 @@ namespace LumiaLightroom.Services
         {
             RequireEnabled();
             cancellationToken.ThrowIfCancellationRequested();
-            try { await _client.SignOutAsync(); }
-            finally { /* RevokeAsync always clears durable credentials even when offline. */ }
+            await _client.SignOutAsync();
         }
 
         public async Task<bool> RefreshServicesAsync(CancellationToken cancellationToken)
         {
-            RequireEnabled();
             return await ServiceDirectory.RefreshAsync(cancellationToken);
         }
 
         public async Task<string> OpenAccountCenterAsync(string page, CancellationToken cancellationToken)
         {
-            RequireEnabled();
+            cancellationToken.ThrowIfCancellationRequested();
             AccountPage selected;
             if (!Enum.TryParse(page ?? "", true, out selected)) selected = AccountPage.Overview;
-            var result = await _client.Account.TryOpenAsync(selected, cancellationToken);
+            var center = _client == null
+                ? new AccountCenter(new WindowsOAuthBrowserLauncher(), _config.ApiBaseUrl)
+                : _client.Account;
+            var result = await center.TryOpenAsync(selected, cancellationToken);
             return result == AccountOpenResult.Opened ? "已打开系统浏览器中的 MobileCore 账户中心。" :
                 result == AccountOpenResult.NotPublished ? "该部署尚未发布账户中心页面。" :
                 result == AccountOpenResult.BrowserUnavailable ? "系统浏览器不可用。" : "账户中心当前不可达。";

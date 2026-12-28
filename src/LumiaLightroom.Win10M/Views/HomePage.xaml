@@ -1,101 +1,121 @@
-<Page
-    x:Class="LumiaLightroom.Views.HomePage"
+<Page x:Class="LumiaLightroom.Views.HomePage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="{StaticResource BackgroundBrush}">
+    <Page.Resources>
+        <Style x:Key="NavButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="BorderThickness" Value="3,0,0,0"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="Margin" Value="0,1"/>
+        </Style>
+    </Page.Resources>
 
-    <Grid Background="{StaticResource BackgroundBrush}">
-        <SplitView x:Name="ShellSplitView"
-                   DisplayMode="CompactOverlay"
-                   IsPaneOpen="False"
-                   CompactPaneLength="52"
-                   OpenPaneLength="240"
-                   Background="{StaticResource SurfaceBrush}">
-            <SplitView.Pane>
-                <Grid Background="{StaticResource SurfaceBrush}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Button x:Name="PaneButton" Grid.Row="0"
-                            Click="OnPaneButtonClick"
-                            Width="52" Height="52"
-                            HorizontalAlignment="Left"
-                            Background="Transparent" BorderThickness="0"
-                            Padding="14" ToolTipService.ToolTip="导航菜单">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE700;"/>
+    <SplitView x:Name="Shell" DisplayMode="Overlay" CompactPaneLength="60"
+               OpenPaneLength="212" PaneBackground="#10182F" IsPaneOpen="False">
+        <SplitView.Pane>
+            <Grid BorderBrush="#2BFFFFFF" BorderThickness="0,0,1,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="68"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Button Background="Transparent" BorderThickness="0" Padding="0" Height="60"
+                        Click="OnMenuClick" AutomationProperties.Name="切换导航栏" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left" ToolTipService.ToolTip="切换导航栏">
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="ms-appx:///Assets/Square44x44Logo.png" Width="34" Height="34" Margin="13,0"/>
+                        <TextBlock Text="Luma" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <ScrollViewer Grid.Row="1" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <Button x:Name="LibraryNav" Tag="library" Style="{StaticResource NavButton}"
+                                AutomationProperties.Name="图库" ToolTipService.ToolTip="图库" Click="OnSectionClick">
+                            <StackPanel Orientation="Horizontal">
+                                <FontIcon Width="56" Glyph="&#xE8B9;" FontFamily="Segoe MDL2 Assets" FontSize="18"/>
+                                <TextBlock Text="图库" VerticalAlignment="Center" FontSize="15"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="WorksNav" Tag="works" Style="{StaticResource NavButton}"
+                                AutomationProperties.Name="我的作品" ToolTipService.ToolTip="我的作品" Click="OnSectionClick">
+                            <StackPanel Orientation="Horizontal">
+                                <FontIcon Width="56" Glyph="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="18"/>
+                                <TextBlock Text="我的作品" VerticalAlignment="Center" FontSize="15"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="PresetsNav" Tag="presets" Style="{StaticResource NavButton}"
+                                AutomationProperties.Name="预设" ToolTipService.ToolTip="预设" Click="OnSectionClick">
+                            <StackPanel Orientation="Horizontal">
+                                <FontIcon Width="56" Glyph="&#xE9E9;" FontFamily="Segoe MDL2 Assets" FontSize="18"/>
+                                <TextBlock Text="预设" VerticalAlignment="Center" FontSize="15"/>
+                            </StackPanel>
+                        </Button>
+                        <Rectangle Height="1" Margin="16,14" Fill="#25FFFFFF"/>
+                        <Button x:Name="ShareNav" Tag="share" Style="{StaticResource NavButton}"
+                                AutomationProperties.Name="分享到 Social" ToolTipService.ToolTip="分享到 Social" Click="OnSectionClick">
+                            <StackPanel Orientation="Horizontal">
+                                <FontIcon Width="56" Glyph="&#xE72D;" FontFamily="Segoe MDL2 Assets" FontSize="18"/>
+                                <TextBlock Text="分享到 Social" VerticalAlignment="Center" FontSize="15"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="AccountNav" Tag="account" Style="{StaticResource NavButton}"
+                                AutomationProperties.Name="账户" ToolTipService.ToolTip="账户" Click="OnSectionClick">
+                            <StackPanel Orientation="Horizontal">
+                                <FontIcon Width="56" Glyph="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="18"/>
+                                <TextBlock Text="账户" VerticalAlignment="Center" FontSize="15"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="AboutNav" Tag="about" Style="{StaticResource NavButton}"
+                                AutomationProperties.Name="关于 Luma" ToolTipService.ToolTip="关于 Luma" Click="OnSectionClick">
+                            <StackPanel Orientation="Horizontal">
+                                <FontIcon Width="56" Glyph="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="18"/>
+                                <TextBlock Text="关于 Luma" VerticalAlignment="Center" FontSize="15"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </SplitView.Pane>
+        <SplitView.Content>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="64"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Margin="6,0,16,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Width="44" Height="44" Padding="0" Background="Transparent" Click="OnMenuClick"
+                            AutomationProperties.Name="导航菜单" ToolTipService.ToolTip="导航菜单">
+                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE700;" FontSize="19"/>
                     </Button>
-                    <ListView x:Name="SectionList" Grid.Row="1"
-                              SelectionMode="Single"
-                              IsItemClickEnabled="True"
-                              SelectionChanged="OnSectionSelectionChanged"
-                              Background="Transparent"
-                              BorderThickness="0">
-                        <ListViewItem Tag="library" Padding="12,12">
-                            <StackPanel Orientation="Horizontal">
-                                <SymbolIcon Symbol="Pictures" Width="24"/>
-                                <TextBlock Text="图库" Margin="16,0,0,0"
-                                           VerticalAlignment="Center" FontSize="14"/>
-                            </StackPanel>
-                        </ListViewItem>
-                        <ListViewItem Tag="works" Padding="12,12">
-                            <StackPanel Orientation="Horizontal">
-                                <SymbolIcon Symbol="Folder" Width="24"/>
-                                <TextBlock Text="作品" Margin="16,0,0,0"
-                                           VerticalAlignment="Center" FontSize="14"/>
-                            </StackPanel>
-                        </ListViewItem>
-                        <ListViewItem Tag="presets" Padding="12,12">
-                            <StackPanel Orientation="Horizontal">
-                                <SymbolIcon Symbol="Favorite" Width="24"/>
-                                <TextBlock Text="预设" Margin="16,0,0,0"
-                                           VerticalAlignment="Center" FontSize="14"/>
-                            </StackPanel>
-                        </ListViewItem>
-                        <ListViewItem Tag="about" Padding="12,12">
-                            <StackPanel Orientation="Horizontal">
-                                <SymbolIcon Symbol="Setting" Width="24"/>
-                                <TextBlock Text="关于" Margin="16,0,0,0"
-                                           VerticalAlignment="Center" FontSize="14"/>
-                            </StackPanel>
-                        </ListViewItem>
-                        <ListViewItem Tag="account" Padding="12,12">
-                            <StackPanel Orientation="Horizontal">
-                                <SymbolIcon Symbol="Contact" Width="24"/>
-                                <TextBlock Text="MobileCore 账户" Margin="16,0,0,0"
-                                           VerticalAlignment="Center" FontSize="14"/>
-                            </StackPanel>
-                        </ListViewItem>
-                        <ListViewItem Tag="share" Padding="12,12">
-                            <StackPanel Orientation="Horizontal">
-                                <SymbolIcon Symbol="Sync" Width="24"/>
-                                <TextBlock Text="分享到 Social" Margin="16,0,0,0"
-                                           VerticalAlignment="Center" FontSize="14"/>
-                            </StackPanel>
-                        </ListViewItem>
-                    </ListView>
+                    <TextBlock x:Name="Heading" Grid.Column="1" VerticalAlignment="Center" Margin="8,0"
+                               FontSize="24" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <Button x:Name="ImportButton" Grid.Column="2" Click="OnImportClick" Background="#96D6FF"
+                            Foreground="#101A25" Padding="14,8" MinHeight="40" BorderThickness="0">
+                        <StackPanel Orientation="Horizontal">
+                            <SymbolIcon Symbol="Add" Margin="0,0,6,0"/>
+                            <TextBlock Text="导入照片" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                 </Grid>
-            </SplitView.Pane>
-
-            <SplitView.Content>
-                <Grid Background="{StaticResource BackgroundBrush}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Height="52"
-                          Background="{StaticResource SurfaceAltBrush}">
-                        <TextBlock Text="MobileCore Luma"
-                                   Margin="20,0,0,0"
-                                   VerticalAlignment="Center"
-                                   FontSize="20" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextPrimaryBrush}"/>
-                    </Grid>
-                    <Frame x:Name="ContentFrame" Grid.Row="1"
-                           Background="{StaticResource BackgroundBrush}"
-                           NavigationFailed="OnContentNavigationFailed"/>
+                <Grid Grid.Row="1">
+                    <ContentControl x:Name="Workspace" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                    <Border x:Name="ErrorPanel" Background="{StaticResource BackgroundBrush}" Visibility="Collapsed">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+                            <TextBlock Text="暂时无法打开这个页面" FontSize="19" TextWrapping="Wrap"/>
+                            <Button Content="重试" Click="OnRetryClick" Margin="0,16,0,0"/>
+                        </StackPanel>
+                    </Border>
                 </Grid>
-            </SplitView.Content>
-        </SplitView>
-    </Grid>
+            </Grid>
+        </SplitView.Content>
+    </SplitView>
 </Page>

@@ -33,9 +33,6 @@ namespace LumiaLightroom.Views
 
         private bool _updatingUi;
         private bool _subscribed;
-        private OverlayLayer _sizeHistoryLayer;
-        private long _sizeHistoryGeneration;
-        private bool _sizeHistoryPushed;
 
         public LayersPage()
         {
@@ -43,12 +40,6 @@ namespace LumiaLightroom.Views
             ThemeManager.ApplyVisuals(this);
             BuildStickerFlyout();
             BuildColorRow();
-            SizeSlider.TrackEditHistory = false;
-            SizeSlider.PointerPressed += OnSizePointerPressed;
-            SizeSlider.PointerReleased += OnSizePointerEnded;
-            SizeSlider.PointerCanceled += OnSizePointerEnded;
-            SizeSlider.PointerCaptureLost += OnSizePointerEnded;
-            SizeSlider.KeyDown += OnSizeKeyDown;
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
         }
@@ -74,7 +65,6 @@ namespace LumiaLightroom.Views
                 Session.SourceChanged -= OnSessionSourceChanged;
                 _subscribed = false;
             }
-            ResetSizeHistory();
         }
 
         private void OnLayerSelectionChanged(object sender, EventArgs e) => RefreshSelectedUi();
@@ -116,7 +106,6 @@ namespace LumiaLightroom.Views
                     {
                         return;
                     }
-                    ResetSizeHistory();
                     Session.PushHistory();
                     layer.Color = captured;
                     Session.InvalidatePreview();
@@ -243,54 +232,15 @@ namespace LumiaLightroom.Views
             OverlayLayer layer = Session.SelectedLayer;
             if (layer == null || Math.Abs(e.NewValue / 100.0 - layer.Size) < 0.0001) return;
 
-            if (_sizeHistoryGeneration != Session.EditGeneration ||
-                !ReferenceEquals(_sizeHistoryLayer, layer))
-            {
-                ResetSizeHistory();
-            }
-            if (!_sizeHistoryPushed)
-            {
-                _sizeHistoryLayer = layer;
-                _sizeHistoryGeneration = Session.EditGeneration;
-                _sizeHistoryPushed = true;
-                Session.PushHistory();
-            }
-
             layer.Size = e.NewValue / 100.0;
             Session.InvalidatePreview();
-        }
-
-        private void OnSizePointerPressed(object sender, PointerRoutedEventArgs e)
-        {
-            ResetSizeHistory();
-        }
-
-        private void OnSizePointerEnded(object sender, PointerRoutedEventArgs e)
-        {
-            ResetSizeHistory();
-        }
-
-        private void OnSizeKeyDown(object sender, KeyRoutedEventArgs e)
-        {
-            // TouchSlider has already applied this key step when this handler runs.
-            ResetSizeHistory();
-        }
-
-        private void ResetSizeHistory()
-        {
-            _sizeHistoryLayer = null;
-            _sizeHistoryPushed = false;
         }
 
         private void RefreshSelectedUi()
         {
             OverlayLayer layer = Session.SelectedLayer;
-            if (_sizeHistoryGeneration != Session.EditGeneration ||
-                !ReferenceEquals(_sizeHistoryLayer, layer))
-            {
-                ResetSizeHistory();
-            }
-
+            SizeSlider.EditTarget = layer;
+            SizeSlider.IsEnabled = layer != null;
             _updatingUi = true;
             try
             {

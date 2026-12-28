@@ -96,17 +96,17 @@
                 <Setter Property="HorizontalAlignment" Value="Stretch"/>
                 <Setter Property="VerticalAlignment" Value="Center"/>
                 <Setter Property="MinWidth" Value="0"/>
-                <Setter Property="MinHeight" Value="32"/>
-                <Setter Property="Height" Value="32"/>
+                <Setter Property="MinHeight" Value="44"/>
+                <Setter Property="Height" Value="44"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="controls:TouchSlider">
-                            <Grid Background="{TemplateBinding Background}" MinHeight="32">
-                                <Border x:Name="Track" Height="4" VerticalAlignment="Center"
+                            <Grid Background="Transparent" ManipulationMode="None" MinHeight="44">
+                                <Border IsHitTestVisible="False" x:Name="Track" Height="4" VerticalAlignment="Center"
                                         Background="{StaticResource TrackBrush}" />
-                                <Border x:Name="Fill" Height="4" VerticalAlignment="Center"
+                                <Border IsHitTestVisible="False" x:Name="Fill" Height="4" VerticalAlignment="Center"
                                         HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" />
-                                <Border x:Name="Thumb" Width="20" Height="20" VerticalAlignment="Center"
+                                <Border IsHitTestVisible="False" x:Name="Thumb" Width="20" Height="20" VerticalAlignment="Center"
                                         HorizontalAlignment="Left" CornerRadius="10"
                                         Background="{TemplateBinding Foreground}" BorderBrush="White" BorderThickness="1" />
                             </Grid>
@@ -121,10 +121,10 @@
                 <Setter Property="HorizontalAlignment" Value="Stretch"/>
                 <Setter Property="VerticalAlignment" Value="Center"/>
                 <Setter Property="MinWidth" Value="0"/>
-                <Setter Property="MinHeight" Value="32"/>
-                <Setter Property="Height" Value="32"/>
+                <Setter Property="MinHeight" Value="44"/>
+                <Setter Property="Height" Value="44"/>
                 <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
-                <Setter Property="Background" Value="{StaticResource TrackBrush}"/>
+                <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="StepFrequency" Value="1"/>
                 <Setter Property="TickFrequency" Value="0"/>
                 <Setter Property="Margin" Value="0,0,0,0"/>

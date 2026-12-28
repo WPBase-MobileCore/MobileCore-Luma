@@ -11,7 +11,7 @@
     <Page.Resources>
         <!-- 磁贴：大卡片（WP 动态磁贴观感） -->
         <DataTemplate x:Key="TileTemplate">
-            <Grid Width="170" Height="170" Margin="0,0,8,8" Background="{StaticResource SurfaceBrush}">
+            <Grid Width="134" Height="134" Margin="0,0,8,8" Background="{StaticResource SurfaceBrush}">
                 <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"/>
                 <Rectangle>
                     <Rectangle.Fill>
@@ -68,55 +68,40 @@
 
     <Grid Background="Transparent">
         <Grid.RowDefinitions>
-            <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <CommandBar Grid.Row="1" HorizontalContentAlignment="Stretch"
-                    Background="{StaticResource SurfaceAltBrush}">
-            <AppBarToggleButton x:Name="SourceCameraButton" Label="相机胶卷"
-                                Tag="camera" Click="OnSourceClick">
-                <AppBarToggleButton.Icon>
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE722;"/>
-                </AppBarToggleButton.Icon>
-            </AppBarToggleButton>
-            <AppBarToggleButton x:Name="SourceAllButton" Label="全部图片"
-                                Tag="all" Click="OnSourceClick">
-                <AppBarToggleButton.Icon>
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8B9;"/>
-                </AppBarToggleButton.Icon>
-            </AppBarToggleButton>
-            <AppBarButton x:Name="SortButton" Label="最新在前" Click="OnSortClick">
-                <AppBarButton.Icon>
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8CB;"/>
-                </AppBarButton.Icon>
-            </AppBarButton>
-            <AppBarSeparator/>
-            <AppBarToggleButton x:Name="ViewTilesButton" Label="磁贴" Tag="0" Click="OnViewModeClick">
-                <AppBarToggleButton.Icon>
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE80A;"/>
-                </AppBarToggleButton.Icon>
-            </AppBarToggleButton>
-            <AppBarToggleButton x:Name="ViewThumbsButton" Label="缩略图" Tag="1" Click="OnViewModeClick">
-                <AppBarToggleButton.Icon>
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8A9;"/>
-                </AppBarToggleButton.Icon>
-            </AppBarToggleButton>
-            <AppBarToggleButton x:Name="ViewListButton" Label="列表" Tag="2" Click="OnViewModeClick">
-                <AppBarToggleButton.Icon>
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8FD;"/>
-                </AppBarToggleButton.Icon>
-            </AppBarToggleButton>
-            <AppBarSeparator/>
-            <AppBarButton Label="导入照片" Click="OnImportClick">
-                <AppBarButton.Icon>
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE898;"/>
-                </AppBarButton.Icon>
-            </AppBarButton>
-        </CommandBar>
+        <Grid Margin="12,0,12,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal">
+                <ToggleButton x:Name="SourceCameraButton" Content="胶卷" Tag="camera" Click="OnSourceClick"
+                              MinWidth="60" Height="44" Padding="10,4" AutomationProperties.Name="相机胶卷"/>
+                <ToggleButton x:Name="SourceAllButton" Content="全部" Tag="all" Click="OnSourceClick"
+                              MinWidth="60" Height="44" Padding="10,4" AutomationProperties.Name="全部图片"/>
+            </StackPanel>
+            <Button x:Name="SortButton" Grid.Column="2" Content="最新在前" Click="OnSortClick"
+                    Height="44" Padding="8,4" Background="Transparent"/>
+            <Button Grid.Column="3" Width="44" Height="44" Padding="0" Background="Transparent"
+                    AutomationProperties.Name="视图" ToolTipService.ToolTip="切换视图">
+                <FontIcon x:Name="ViewIcon" FontFamily="Segoe MDL2 Assets" Glyph="&#xE80A;" FontSize="18"/>
+                <Button.Flyout>
+                    <MenuFlyout>
+                        <MenuFlyoutItem Text="大图" Tag="0" Click="OnViewModeClick"/>
+                        <MenuFlyoutItem Text="缩略图" Tag="1" Click="OnViewModeClick"/>
+                        <MenuFlyoutItem Text="列表" Tag="2" Click="OnViewModeClick"/>
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
 
         <!-- 磁贴 / 缩略图 -->
-        <GridView x:Name="PhotoGrid" Grid.Row="0"
+        <GridView x:Name="PhotoGrid" Grid.Row="1"
                   Margin="16,12,8,0"
                   ItemsSource="{x:Bind Photos}"
                   ItemTemplate="{StaticResource TileTemplate}"
@@ -139,7 +124,7 @@
         </GridView>
 
         <!-- 列表 -->
-        <ListView x:Name="PhotoList" Grid.Row="0"
+        <ListView x:Name="PhotoList" Grid.Row="1"
                   Margin="16,12,8,0"
                   Visibility="Collapsed"
                   ItemsSource="{x:Bind Photos}"
@@ -160,15 +145,16 @@
             </ListView.ItemContainerStyle>
         </ListView>
 
-        <!-- 空状态 / 加载状态 -->
-        <TextBlock x:Name="EmptyText" Grid.Row="0"
-                   Text=""
-                   Visibility="Collapsed"
-                   Foreground="{StaticResource TextSecondaryBrush}"
-                   FontSize="14"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center"
-                   TextWrapping="Wrap"
-                   Margin="32"/>
+        <ScrollViewer Grid.Row="1" x:Name="EmptyPanel" Visibility="Collapsed"
+                      HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
+                      VerticalContentAlignment="Center">
+            <StackPanel Margin="20,16" MaxWidth="420">
+                <Image x:Name="SampleImage" Source="ms-appx:///Assets/SamplePhoto.jpg" Stretch="Uniform" MaxHeight="236"/>
+                <TextBlock x:Name="EmptyText" TextWrapping="Wrap" TextAlignment="Center" Margin="0,18,0,12"
+                           Foreground="{StaticResource TextSecondaryBrush}" FontSize="15"/>
+                <Button x:Name="SampleButton" Content="编辑样片" Click="OnSampleClick" MinHeight="44"
+                        HorizontalAlignment="Center" Padding="24,6"/>
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Page>

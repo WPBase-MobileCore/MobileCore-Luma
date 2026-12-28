@@ -5,8 +5,6 @@ using LumiaLightroom.Models;
 using LumiaLightroom.Services;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Controls.Primitives;
-using Windows.UI.Xaml.Input;
 
 namespace LumiaLightroom.Views
 {
@@ -23,19 +21,10 @@ namespace LumiaLightroom.Views
 
         private bool _updatingUi;
         private bool _subscribed;
-        private LutPreset _intensityHistoryLut;
-        private long _intensityHistoryGeneration;
-        private bool _intensityHistoryPushed;
 
         public EditPage()
         {
             InitializeComponent();
-            IntensitySlider.TrackEditHistory = false;
-            IntensitySlider.PointerPressed += OnIntensityPointerPressed;
-            IntensitySlider.PointerReleased += OnIntensityPointerEnded;
-            IntensitySlider.PointerCanceled += OnIntensityPointerEnded;
-            IntensitySlider.PointerCaptureLost += OnIntensityPointerEnded;
-            IntensitySlider.KeyDown += OnIntensityKeyDown;
             Loaded += OnPageLoaded;
             Unloaded += OnPageUnloaded;
         }
@@ -68,12 +57,9 @@ namespace LumiaLightroom.Views
         {
             var session = PhotoSession.Current;
             LutPreset current = session.SelectedLut;
-            if (_intensityHistoryGeneration != session.EditGeneration ||
-                !ReferenceEquals(_intensityHistoryLut, current))
-            {
-                ResetIntensityHistory();
-            }
-
+            IntensitySlider.EditTarget = current;
+            IntensitySlider.IsEnabled = current != null;
+            IntensityLabel.Text = current == null ? "先选择滤镜再调整强度" : "滤镜强度";
             _updatingUi = true;
             try
             {
@@ -106,18 +92,9 @@ namespace LumiaLightroom.Views
                 return;
             }
 
-            ResetIntensityHistory();
             session.PushHistory();
             session.SelectedLut = selected;
-            _updatingUi = true;
-            try
-            {
-                IntensitySlider.Value = selected != null ? selected.Intensity : 100;
-            }
-            finally
-            {
-                _updatingUi = false;
-            }
+            SyncLutUiFromSession();
             session.InvalidatePreview();
         }
 
@@ -128,43 +105,8 @@ namespace LumiaLightroom.Views
             LutPreset lut = session.SelectedLut;
             if (lut == null || Math.Abs(e.NewValue - lut.Intensity) < 0.0001) return;
 
-            if (_intensityHistoryGeneration != session.EditGeneration ||
-                !ReferenceEquals(_intensityHistoryLut, lut))
-            {
-                ResetIntensityHistory();
-            }
-            if (!_intensityHistoryPushed)
-            {
-                _intensityHistoryLut = lut;
-                _intensityHistoryGeneration = session.EditGeneration;
-                _intensityHistoryPushed = true;
-                session.PushHistory();
-            }
-
             lut.Intensity = e.NewValue;
             session.InvalidatePreview();
-        }
-
-        private void OnIntensityPointerPressed(object sender, PointerRoutedEventArgs e)
-        {
-            ResetIntensityHistory();
-        }
-
-        private void OnIntensityPointerEnded(object sender, PointerRoutedEventArgs e)
-        {
-            ResetIntensityHistory();
-        }
-
-        private void OnIntensityKeyDown(object sender, KeyRoutedEventArgs e)
-        {
-            // TouchSlider has already applied this key step when this handler runs.
-            ResetIntensityHistory();
-        }
-
-        private void ResetIntensityHistory()
-        {
-            _intensityHistoryLut = null;
-            _intensityHistoryPushed = false;
         }
 
         private void OnSaveUserPresetClick(object sender, RoutedEventArgs e)

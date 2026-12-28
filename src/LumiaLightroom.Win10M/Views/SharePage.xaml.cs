@@ -11,7 +11,6 @@ using MegaApp.Sdk.Uwp;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
 using Windows.Storage.Streams;
-using Windows.UI.Popups;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media.Imaging;
@@ -36,6 +35,7 @@ namespace LumiaLightroom.Views
         public SharePage()
         {
             InitializeComponent();
+            KindBox.SelectedIndex = 0;
             _initializing = false;
             Loaded += async (sender, args) => await InitializeAsync();
             Unloaded += (sender, args) =>
@@ -48,28 +48,53 @@ namespace LumiaLightroom.Views
 
         private async Task InitializeAsync()
         {
-            _cancellation = new CancellationTokenSource();
+            var lifetime = _cancellation = new CancellationTokenSource();
+            ShareAuthorization.Visibility = FormPanel.Visibility = Visibility.Collapsed;
+            InvalidatePreview();
             SetBusy(true);
             try
             {
                 await _runtime.EnsureInitializedAsync();
+                lifetime.Token.ThrowIfCancellationRequested();
                 if (!_runtime.Config.IsEnabled)
                 {
                     StatusText.Text = _runtime.Config.DisabledReason;
                     return;
                 }
-                StatusText.Text = "选择内容并预览。上传不等于分享，只有点击“确认分享”才会创建草稿。";
-                await LoadPresetsAsync();
-                try
+                var account = await _runtime.Account.RestoreAsync(lifetime.Token);
+                lifetime.Token.ThrowIfCancellationRequested();
+                if (!account.IsSignedIn)
                 {
-                    var account = await _runtime.Account.RestoreAsync(_cancellation.Token);
-                    if (account.IsSignedIn)
-                        _author = string.IsNullOrWhiteSpace(account.DisplayName) ? account.UserName : account.DisplayName;
+                    StatusText.Text = "请先在「账户」中登录 MobileCore，再返回这里分享。";
+                    return;
                 }
-                catch (InvalidOperationException) { _author = "本地预设"; }
+                if (!account.CanShare)
+                {
+                    StatusText.Text = "分享需要单独授权。若平台仍在审核分享权限，请在通过后重试。";
+                    ShareAuthorization.Visibility = Visibility.Visible;
+                    return;
+                }
+                _author = string.IsNullOrWhiteSpace(account.DisplayName) ? account.UserName : account.DisplayName;
+                await LoadPresetsAsync();
+                lifetime.Token.ThrowIfCancellationRequested();
                 AuthorText.Text = "作者：" + _author;
+                StatusText.Text = "选择内容并生成预览。确认后才会创建分享草稿。";
+                FormPanel.Visibility = Visibility.Visible;
             }
-            catch (Exception error) { await ShowErrorAsync(error); }
+            catch (Exception error) { ShowError(error); }
+            finally { if (!lifetime.IsCancellationRequested) SetBusy(false); }
+        }
+
+        private async void OnAuthorizeClick(object sender, RoutedEventArgs e)
+        {
+            if (_busy) return;
+            SetBusy(true);
+            try
+            {
+                await _runtime.Account.LaunchShareAuthorizationAsync(_cancellation.Token);
+                StatusText.Text = "请在浏览器完成授权，再回到「分享到 Social」。";
+            }
+            catch (Exception error) { ShowError(error); }
             finally { SetBusy(false); }
         }
 
@@ -81,6 +106,7 @@ namespace LumiaLightroom.Views
                 _presets.Clear();
                 _presets.AddRange(await PresetStore.Current.LoadAllAsync());
                 PresetBox.Items.Clear();
+                PhotoPresetBox.Items.Clear();
                 foreach (var preset in _presets)
                 {
                     PresetBox.Items.Add(new ComboBoxItem { Content = preset.Name, Tag = preset });
@@ -109,7 +135,7 @@ namespace LumiaLightroom.Views
                     PhotoPreviewImage.Source = bitmap;
                 }
             }
-            catch (Exception error) { await ShowErrorAsync(error); return; }
+            catch (Exception error) { ShowError(error); return; }
             finally { SetBusy(false); }
             _photoContentId = Guid.NewGuid().ToString("D");
             PhotoNameText.Text = _renderedPhoto.FileName + " · " + _renderedPhoto.Width + " × " + _renderedPhoto.Height;
@@ -132,17 +158,23 @@ namespace LumiaLightroom.Views
         private async void OnPreviewClick(object sender, RoutedEventArgs e)
         {
             if (_busy || !_runtime.Config.IsEnabled) return;
-            var answer = await new ContentDialog { Title = "生成预览？",
-                Content = "将读取所选内容；照片需要先上传到 MobileCore Storage，但不会创建分享或发帖。",
-                PrimaryButtonText = "继续", SecondaryButtonText = "取消" }.ShowAsync();
-            if (answer != ContentDialogResult.Primary) return;
             SetBusy(true);
-            UploadProgress.Visibility = Visibility.Visible;
             try
             {
                 var content = BuildContent();
+                var answer = await new ContentDialog
+                {
+                    Title = "生成预览？",
+                    Content = "照片会先上传到 MobileCore Storage。此步骤不会创建分享或发帖。",
+                    PrimaryButtonText = "继续", SecondaryButtonText = "取消"
+                }.ShowAsync();
+                if (answer != ContentDialogResult.Primary) return;
+                _cancellation.Token.ThrowIfCancellationRequested();
+                InvalidatePreview();
+                UploadProgress.Visibility = Visibility.Visible;
                 var progress = new Progress<int>(value => UploadProgress.Value = value);
                 _preview = await _runtime.Social.PrepareAsync(content, progress, _cancellation.Token);
+                _cancellation.Token.ThrowIfCancellationRequested();
                 PreviewPanel.Visibility = Visibility.Visible;
                 PreviewTitleText.Text = content.Title;
                 PreviewDescriptionText.Text = content.Description;
@@ -153,21 +185,27 @@ namespace LumiaLightroom.Views
                 ShareButton.IsEnabled = false;
                 StatusText.Text = "预览已生成，尚未创建 share_ref。请核对后确认。";
             }
-            catch (Exception error) { InvalidatePreview(); await ShowErrorAsync(error); }
+            catch (Exception error) { InvalidatePreview(); ShowError(error); }
             finally { UploadProgress.Visibility = Visibility.Collapsed; SetBusy(false); }
         }
 
         private async void OnShareClick(object sender, RoutedEventArgs e)
         {
             if (_busy || _preview == null || ConfirmBox.IsChecked != true) return;
-            var answer = await new ContentDialog { Title = "确认创建分享草稿？",
-                Content = "将创建服务端 share_ref，并打开系统分享面板。之后仍由你选择 Social 目标；应用不会自动发帖。",
-                PrimaryButtonText = "确认分享", SecondaryButtonText = "取消" }.ShowAsync();
-            if (answer != ContentDialogResult.Primary) return;
             SetBusy(true);
             try
             {
+                var answer = await new ContentDialog
+                {
+                    Title = "确认创建分享草稿？",
+                    Content = "将创建 Social 草稿并打开系统分享面板。由你选择目标，应用不会自动发帖。",
+                    PrimaryButtonText = "确认分享", SecondaryButtonText = "取消"
+                }.ShowAsync();
+                if (answer != ContentDialogResult.Primary || _preview == null || ConfirmBox.IsChecked != true) return;
+                _cancellation.Token.ThrowIfCancellationRequested();
                 var draft = await _runtime.Social.CreateConfirmedDraftAsync(_preview, true, _cancellation.Token);
+                _cancellation.Token.ThrowIfCancellationRequested();
+                InvalidatePreview();
                 ShareEnvelope envelope;
                 if (!ShareEnvelope.TryParse(draft.ShareEnvelopeJson, out envelope))
                 {
@@ -180,20 +218,16 @@ namespace LumiaLightroom.Views
                     if (_shareHandler != null) _shareManager.DataRequested -= _shareHandler;
                     _shareHandler = (s, args) => args.Request.Data = MegaSystemShare.CreatePackage(envelope);
                     _shareManager.DataRequested += _shareHandler;
-                DataTransferManager.ShowShareUI();
+                    DataTransferManager.ShowShareUI();
                     StatusText.Text = "已创建 Social 草稿 " + draft.ShareRef + "；系统分享面板已打开。没有自动发布。";
                 }
                 catch (Exception shareError)
                 {
                     StatusText.Text = "分享草稿 " + draft.ShareRef + " 已创建，但系统分享面板打开失败：" + shareError.Message;
                 }
-                _preview = null;
-                ShareButton.IsEnabled = false;
-                ConfirmBox.IsChecked = false;
-                PreviewPanel.Visibility = Visibility.Collapsed;
                 if (!string.IsNullOrWhiteSpace(draft.Warning)) StatusText.Text += Environment.NewLine + draft.Warning;
             }
-            catch (Exception error) { await ShowErrorAsync(error); }
+            catch (Exception error) { ShowError(error); }
             finally { SetBusy(false); }
         }
 
@@ -235,14 +269,29 @@ namespace LumiaLightroom.Views
             ConfirmBox.IsChecked = false;
             ShareButton.IsEnabled = false;
         }
+        private void OnConfirmationChanged(object sender, RoutedEventArgs e)
+        {
+            if (!_initializing) UpdateConfirmation();
+        }
+
+        private void UpdateConfirmation()
+        {
+            ShareButton.IsEnabled = !_busy && _preview != null && ConfirmBox.IsChecked == true;
+        }
+
         private void SetBusy(bool value)
         {
             _busy = value;
-            PreviewButton.IsEnabled = ChoosePhotoButton.IsEnabled = KindBox.IsEnabled = !value;
+            ShareAuthorization.IsEnabled = PreviewButton.IsEnabled = ChoosePhotoButton.IsEnabled = KindBox.IsEnabled =
+                PresetBox.IsEnabled = PhotoPresetBox.IsEnabled = TitleBox.IsEnabled =
+                DescriptionBox.IsEnabled = MessageBox.IsEnabled = ConfirmBox.IsEnabled = !value;
+            UpdateConfirmation();
         }
-        private static async Task ShowErrorAsync(Exception error)
+
+        private void ShowError(Exception error)
         {
-            await new MessageDialog(error.Message).ShowAsync();
+            if (error is OperationCanceledException) return;
+            StatusText.Text = error is ArgumentException ? error.Message : "操作失败，请检查登录状态和网络后重试。";
         }
     }
 }

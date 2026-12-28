@@ -47,7 +47,6 @@
                             Minimum="1" Maximum="100" Value="92" StepFrequency="1"
                             HorizontalAlignment="Stretch"
                             Foreground="{StaticResource AccentBrush}"
-                            Background="{StaticResource TrackBrush}"
                             ValueChanged="OnQualityChanged"/>
                 </StackPanel>
             </Border>

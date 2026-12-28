@@ -7,6 +7,7 @@ namespace LumiaLightroom.MobileCore
     public sealed class LumaAccountSnapshot
     {
         public bool IsSignedIn { get; set; }
+        public bool CanShare { get; set; }
         public string DisplayName { get; set; }
         public string UserName { get; set; }
         public string Subject { get; set; }

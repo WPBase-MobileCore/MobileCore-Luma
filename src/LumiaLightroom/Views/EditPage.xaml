@@ -24,7 +24,7 @@
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" ZoomMode="Disabled" IsVerticalRailEnabled="True" IsHorizontalRailEnabled="False" IsDeferredScrollingEnabled="False" ManipulationMode="System,TranslateY">
+    <ScrollViewer VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" ZoomMode="Disabled" IsVerticalRailEnabled="True" IsHorizontalRailEnabled="False" IsDeferredScrollingEnabled="False">
         <StackPanel Margin="8,4,12,76">
             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                 <Button Content="保存预设" Click="OnSaveUserPresetClick" Margin="0,0,6,0"/>
@@ -58,12 +58,12 @@
             </ListView>
                     <StackPanel Style="{StaticResource SliderBlock}">
                         <Grid>
-                            <TextBlock Text="强度" Style="{StaticResource SliderLabel}"/>
+                            <TextBlock x:Name="IntensityLabel" Text="滤镜强度" Style="{StaticResource SliderLabel}"/>
                             <Border Style="{StaticResource SliderValueChip}" HorizontalAlignment="Right" Width="56">
                                 <TextBox Style="{StaticResource SliderValueBox}" Text="{Binding Value, ElementName=IntensitySlider, Mode=OneWay, Converter={StaticResource DoubleStringConverter}}" IsReadOnly="True"/>
                             </Border>
                         </Grid>
-                        <controls:TouchSlider x:Name="IntensitySlider" Style="{StaticResource AdjustSliderStyle}" Minimum="0" Maximum="100" Value="100" ValueChanged="OnIntensityChanged"  HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
+                        <controls:TouchSlider x:Name="IntensitySlider" IsEnabled="False" Style="{StaticResource AdjustSliderStyle}" Minimum="0" Maximum="100" Value="100" ValueChanged="OnIntensityChanged"  HorizontalAlignment="Stretch" Margin="0,2,0,0"/>
                     </StackPanel>
             <!-- 曲线 -->
             <TextBlock Text="曲线" Style="{StaticResource SectionHeader}"/>

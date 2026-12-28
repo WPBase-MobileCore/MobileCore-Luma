@@ -27,9 +27,13 @@
 | 用户预设 v1 | 共享模型/编解码/存储 | 共享模型/编解码/存储 | 17 项 Python 契约测试通过；UWP C#/XAML 已编译 |
 | 关于页、品牌资源 | 共享实现 | 链接共享实现 | XML/PNG 尺寸检查通过 |
 | MobileCore OAuth | WP81 协议适配层 | 正式 UAP SDK | 源码/静态审查；未端到端验证 |
-| Social 图片/预设卡片 | 协议适配层 + `DataTransferManager` 系统分享 | 正式 SDK + resumable upload + 系统分享 | 依赖开发者平台注册；未端到端验证 |
+| Social 图片/预设卡片 | 协议适配层 + `DataTransferManager` 系统分享 | 正式 SDK + resumable upload + 系统分享 | UWP 已登记，分享权限待审，未端到端验证 |
 | 跨设备预设导入/成品图片解析 | `share_ref` 解析 + 共享页面 | `share_ref` 解析 + 共享页面 | 源码已实现；服务端/真机未验证 |
 | CI APPX | 独立 `windows-2022` 探针 | `windows-2022` | UWP ARM/x86 已生成未签名 APPX；WP8.1 探针进行中 |
+
+## UWP 0.3.18.5
+
+在 Windows 10 19044 上，0.3.18.4 点击账户后进程退出。系统事件记录 SharedLibrary.dll 异常 0x00001007，托管日志未记录对应异常，无法确认唯一根因。0.3.18.5 移除中间宿主页和嵌套 Frame，改用 SplitView 加载内容，账户初始化、授权和回调错误在页内显示。此次只进行了 Release 构建与签名，未执行桌面、手机或 OAuth 登录测试。
 
 ## UWP 最低系统评估
 

@@ -6,83 +6,105 @@
     Background="{StaticResource BackgroundBrush}">
 
     <Grid x:Name="RootGrid" Background="{StaticResource BackgroundBrush}">
-        <!-- The photo remains full-screen; tools float above it only when opened. -->
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
         <Grid x:Name="PreviewHost" Background="{StaticResource BackgroundBrush}">
             <local:PreviewControl x:Name="Preview"
                                   DragTarget="None"
                                   CropDraftChanged="OnCropDraftChanged"/>
 
-            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">
-                <ToggleButton x:Name="CompareToggle" Content="原图"
-                              Checked="OnCompareChanged" Unchecked="OnCompareChanged"
-                              Background="#CC202020" Foreground="White"
-                              Padding="10,5" MinWidth="0"/>
-                <Button x:Name="UndoButton" Click="OnUndoClick"
-                        Background="#CC202020" Foreground="White"
-                        Padding="10,5" MinWidth="0" Margin="0,6,0,0">
-                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7A7;" FontSize="15"/>
-                </Button>
-            </StackPanel>
-
-            <Border x:Name="CropBar" Visibility="Collapsed"
-                    HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
-                    Margin="0,0,0,52"
-                    Background="#EE202020" Padding="8">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="CropStatusText" Grid.Column="0"
-                               Text="拖动边缘调整裁剪范围"
-                               Foreground="White" VerticalAlignment="Center"
-                               TextWrapping="Wrap"/>
-                    <Button Grid.Column="1" Content="重置" Click="OnCropResetClick"
-                            Style="{StaticResource SecondaryButton}" MinWidth="0"
-                            Padding="10,5" Margin="4,0"/>
-                    <Button Grid.Column="2" Content="取消" Click="OnCropCancelClick"
-                            Style="{StaticResource SecondaryButton}" MinWidth="0"
-                            Padding="10,5" Margin="4,0"/>
-                    <Button Grid.Column="3" Content="应用" Click="OnCropApplyClick"
-                            Style="{StaticResource PrimaryButton}" MinWidth="0"
-                            Padding="12,6" Margin="4,0,0,0"/>
-                </Grid>
-            </Border>
+            <Button x:Name="UndoButton" Click="OnUndoClick" HorizontalAlignment="Right"
+                    VerticalAlignment="Top" Margin="0,8,78,0" Background="#B2000000"
+                    AutomationProperties.Name="撤销" ToolTipService.ToolTip="撤销" Width="44" Height="40" Padding="0">
+                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7A7;" FontSize="17"/>
+            </Button>
         </Grid>
 
-        <Border x:Name="ToolContentPanel" Visibility="Collapsed"
-                VerticalAlignment="Bottom" Margin="0,0,0,52"
-                Height="0" MaxHeight="420" Background="{StaticResource SurfaceBrush}"
-                    BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0">
-                <Grid>
-                    <local:EditPage x:Name="EditPageContent" Visibility="Collapsed"/>
-                    <Grid x:Name="EffectsPageContent" Visibility="Collapsed"/>
-                    <Grid x:Name="LayersPageContent" Visibility="Collapsed"/>
-                    <Grid x:Name="ExportPageContent" Visibility="Collapsed"/>
-                </Grid>
-            </Border>
-
-        <Border HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                Width="360" Height="52"
-                Background="{StaticResource EditorCommandBarBrush}">
-            <CommandBar x:Name="EditorCommandBar" ToolTipService.ToolTip="编辑工具"
-                        IsOpen="False"
-                        HorizontalContentAlignment="Center"
-                        Background="Transparent">
-                <AppBarButton x:Name="TabAdjust" Icon="Edit" Label="调色" Tag="0" Click="OnToolTabClick"/>
-                <AppBarButton x:Name="TabEffects" Icon="Filter" Label="效果" Tag="1" Click="OnToolTabClick"/>
-                <AppBarButton x:Name="TabLayers" Icon="Paste" Label="图层" Tag="2" Click="OnToolTabClick"/>
-                <AppBarButton x:Name="TabExport" Icon="Save" Label="导出" Tag="3" Click="OnToolTabClick"/>
-                <CommandBar.SecondaryCommands>
-                    <AppBarButton Icon="Sync" Label="增强" Click="OnAutoEnhanceClick"/>
-                    <AppBarButton Icon="Rotate" Label="旋转" Click="OnRotateClick"/>
-                    <AppBarButton Icon="Crop" Label="裁剪" Click="OnCropButtonClick"/>
-                    <AppBarSeparator/>
-                    <AppBarButton Icon="Undo" Label="重置" Click="OnResetClick"/>
-                </CommandBar.SecondaryCommands>
-            </CommandBar>
+        <Border Grid.Row="2" Grid.ColumnSpan="2" x:Name="CropBar" Visibility="Collapsed"
+                HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+                Background="#EE202020" Padding="8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="CropStatusText" Grid.Column="0"
+                           Text="拖动边缘调整裁剪范围"
+                           Foreground="White" VerticalAlignment="Center"
+                           TextWrapping="Wrap"/>
+                <Button Grid.Column="1" Content="重置" Click="OnCropResetClick"
+                        Style="{StaticResource SecondaryButton}" MinWidth="0"
+                        Padding="10,5" Margin="4,0"/>
+                <Button Grid.Column="2" Content="取消" Click="OnCropCancelClick"
+                        Style="{StaticResource SecondaryButton}" MinWidth="0"
+                        Padding="10,5" Margin="4,0"/>
+                <Button Grid.Column="3" Content="应用" Click="OnCropApplyClick"
+                        Style="{StaticResource PrimaryButton}" MinWidth="0"
+                        Padding="12,6" Margin="4,0,0,0"/>
+            </Grid>
         </Border>
+
+        <Border x:Name="ToolContentPanel" Grid.Row="1" Visibility="Collapsed"
+                Background="{StaticResource SurfaceBrush}" Padding="8,6,4,0"
+                BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0">
+            <Grid>
+                <local:EditPage x:Name="EditPageContent" Visibility="Collapsed"/>
+                <Grid x:Name="EffectsPageContent" Visibility="Collapsed"/>
+                <Grid x:Name="LayersPageContent" Visibility="Collapsed"/>
+                <Grid x:Name="ExportPageContent" Visibility="Collapsed"/>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2" Grid.ColumnSpan="2" Background="{StaticResource EditorCommandBarBrush}"
+              x:Name="EditorCommandBar">
+            <Grid MaxWidth="540" Height="56">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.Resources>
+                    <Style x:Key="ToolTab" TargetType="Button">
+                        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                        <Setter Property="VerticalAlignment" Value="Stretch"/>
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="MinWidth" Value="0"/>
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="BorderThickness" Value="0,2,0,0"/>
+                    </Style>
+                </Grid.Resources>
+                <Button x:Name="TabAdjust" Grid.Column="0" Style="{StaticResource ToolTab}"
+                        Content="调色" Tag="0" Click="OnToolTabClick"/>
+                <Button x:Name="TabEffects" Grid.Column="1" Style="{StaticResource ToolTab}"
+                        Content="效果" Tag="1" Click="OnToolTabClick"/>
+                <Button x:Name="TabLayers" Grid.Column="2" Style="{StaticResource ToolTab}"
+                        Content="图层" Tag="2" Click="OnToolTabClick"/>
+                <Button x:Name="TabExport" Grid.Column="3" Style="{StaticResource ToolTab}"
+                        Content="导出" Tag="3" Click="OnToolTabClick"/>
+                <Button Grid.Column="4" Style="{StaticResource ToolTab}" Content="更多">
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuFlyoutItem Text="自动增强" Click="OnAutoEnhanceClick"/>
+                            <MenuFlyoutItem Text="旋转" Click="OnRotateClick"/>
+                            <MenuFlyoutItem Text="自由裁剪" Click="OnCropButtonClick"/>
+                            <MenuFlyoutItem Text="正方形裁剪" Tag="1:1" Click="OnCropRatioClick"/>
+                            <MenuFlyoutSeparator/>
+                            <MenuFlyoutItem Text="重置编辑" Click="OnResetClick"/>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </Grid>
+        </Grid>
     </Grid>
 </Page>

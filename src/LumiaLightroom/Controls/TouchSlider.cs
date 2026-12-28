@@ -1,10 +1,9 @@
 using System;
 using LumiaLightroom.Services;
-using Windows.UI.Input;
+using Windows.Devices.Input;
 using Windows.Foundation;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media;
 
@@ -27,19 +26,32 @@ namespace LumiaLightroom.Controls
 
         private enum GestureState { None, Pending, Horizontal, Vertical }
 
-        private const double DirectionThreshold = 10.0;
-        private const double ThumbSize = 20.0;
-
+        private const double DirectionThreshold = 8;
+        private const double ThumbSize = 20;
         private GestureState _gesture;
-        private uint _pointerId;
         private Pointer _activePointer;
         private Point _startPoint;
         private double _startValue;
+        private double _trackOrigin;
+        private bool _dragThumb;
         private double _scrollStart;
-        private bool _captured;
         private bool _historyPushed;
         private long _editGeneration;
         private ScrollViewer _scrollViewer;
+        private object _editTarget;
+
+        // The displayed LUT/layer can change without changing the photo.
+        public object EditTarget
+        {
+            get { return _editTarget; }
+            set
+            {
+                if (ReferenceEquals(value, _editTarget)) return;
+                EndGesture();
+                _editTarget = value;
+            }
+        }
+
         private Border _track;
         private Border _fill;
         private FrameworkElement _thumb;
@@ -47,15 +59,21 @@ namespace LumiaLightroom.Controls
         public TouchSlider()
         {
             IsTabStop = true;
-            PointerPressed += OnPointerPressed;
-            PointerMoved += OnPointerMoved;
-            PointerReleased += OnPointerReleased;
-            PointerCanceled += OnPointerCanceled;
-            PointerCaptureLost += OnPointerCaptureLost;
-            KeyDown += OnKeyDown;
-            GotFocus += OnGotFocus;
-            LostFocus += OnLostFocus;
-            Unloaded += OnUnloaded;
+            ManipulationMode = ManipulationModes.None;
+            AddHandler(PointerPressedEvent, new PointerEventHandler(Press), true);
+            AddHandler(PointerMovedEvent, new PointerEventHandler(Move), true);
+            AddHandler(PointerReleasedEvent, new PointerEventHandler(Release), true);
+            PointerCanceled += Cancel;
+            PointerCaptureLost += Cancel;
+            KeyDown += HandleKey;
+            GotFocus += (s, e) => UpdateVisuals();
+            LostFocus += (s, e) => UpdateVisuals();
+            IsEnabledChanged += (s, e) =>
+            {
+                if (!IsEnabled) EndGesture();
+                UpdateVisuals();
+            };
+            Unloaded += (s, e) => EndGesture();
             SizeChanged += OnSizeChanged;
         }
 
@@ -67,11 +85,7 @@ namespace LumiaLightroom.Controls
 
         public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
             nameof(Value), typeof(double), typeof(TouchSlider),
-#if WINDOWS_PHONE_APP
             new PropertyMetadata(0.0, OnValueChanged));
-#else
-            new PropertyMetadata(0.0, OnValueChanged));
-#endif
 
         public static readonly DependencyProperty StepFrequencyProperty = DependencyProperty.Register(
             nameof(StepFrequency), typeof(double), typeof(TouchSlider), new PropertyMetadata(1.0));
@@ -165,139 +179,135 @@ namespace LumiaLightroom.Controls
             slider.UpdateVisuals();
         }
 
-        private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
+        private void Press(object sender, PointerRoutedEventArgs e)
         {
-            PointerPoint point = e.GetCurrentPoint(this);
-            if (!point.Properties.IsLeftButtonPressed) return;
-
-            // A second finger cancels ownership rather than allowing a jumped edit.
-            if (_gesture != GestureState.None)
+            if (!IsEnabled || ActualWidth <= ThumbSize) return;
+            var point = e.GetCurrentPoint(null);
+            bool mouse = e.Pointer.PointerDeviceType == PointerDeviceType.Mouse;
+            if (mouse ? !point.Properties.IsLeftButtonPressed : !point.IsInContact) return;
+            if (_activePointer != null || (e.Pointer.PointerDeviceType == PointerDeviceType.Touch && !point.Properties.IsPrimary))
             {
-                EndGesture(_pointerId, false);
                 e.Handled = true;
                 return;
             }
 
-            Focus(FocusState.Pointer);
-            _pointerId = e.Pointer.PointerId;
+            if (!CapturePointer(e.Pointer)) return;
             _activePointer = e.Pointer;
             _startPoint = point.Position;
             _startValue = Value;
+            double localX = e.GetCurrentPoint(this).Position.X;
+            _trackOrigin = point.Position.X - localX + ThumbSize / 2;
+            double ratio = Maximum > Minimum ? (Value - Minimum) / (Maximum - Minimum) : 0;
+            double thumbX = ThumbSize / 2 + ratio * (ActualWidth - ThumbSize);
+            _dragThumb = Math.Abs(localX - thumbX) <= (mouse ? 12 : 22);
             _editGeneration = PhotoSession.Current.EditGeneration;
-            _historyPushed = false;
             _scrollViewer = FindParentScrollViewer(this);
             _scrollStart = _scrollViewer?.VerticalOffset ?? 0;
+            _historyPushed = false;
             _gesture = GestureState.Pending;
-            _captured = CapturePointer(e.Pointer);
-            if (!_captured)
-            {
-                EndGesture(_pointerId, false);
-                return;
-            }
             e.Handled = true;
+            if (mouse) Focus(FocusState.Pointer);
         }
 
-        private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
+        private bool Owns(PointerRoutedEventArgs e)
         {
-            if (_gesture == GestureState.None || e.Pointer.PointerId != _pointerId) return;
-            if (_editGeneration != PhotoSession.Current.EditGeneration)
+            return _activePointer != null && e.Pointer.PointerId == _activePointer.PointerId;
+        }
+
+        private void Move(object sender, PointerRoutedEventArgs e)
+        {
+            if (!Owns(e)) return;
+            e.Handled = true;
+            if (!IsEnabled || _editGeneration != PhotoSession.Current.EditGeneration)
             {
-                EndGesture(_pointerId, false);
+                EndGesture();
                 return;
             }
-            PointerPoint point = e.GetCurrentPoint(this);
 
+            // Window coordinates stay fixed when the scroll viewer moves the slider.
+            Point position = e.GetCurrentPoint(null).Position;
+            double dx = position.X - _startPoint.X;
+            double dy = position.Y - _startPoint.Y;
             if (_gesture == GestureState.Pending)
             {
-                double dx = Math.Abs(point.Position.X - _startPoint.X);
-                double dy = Math.Abs(point.Position.Y - _startPoint.Y);
-                if (dx < DirectionThreshold && dy < DirectionThreshold) return;
-
-                // Direction is latched once. A diagonal gesture uses the dominant axis.
-                _gesture = dx >= dy ? GestureState.Horizontal : GestureState.Vertical;
-                if (_gesture == GestureState.Vertical)
-                {
-                    e.Handled = true;
+                bool mouse = e.Pointer.PointerDeviceType == PointerDeviceType.Mouse;
+                double x = Math.Abs(dx), y = Math.Abs(dy);
+                if (x >= (mouse ? 3 : DirectionThreshold) && x > y * 1.5)
+                    _gesture = GestureState.Horizontal;
+                else if (y >= 6)
+                    _gesture = GestureState.Vertical;
+                else
                     return;
-                }
             }
 
             if (_gesture == GestureState.Horizontal)
             {
-                ApplyHorizontalDelta(point.Position.X - _startPoint.X);
+                double usable = ActualWidth - ThumbSize;
+                if (usable <= 0) return;
+                double fraction = _dragThumb ? dx / usable : (position.X - _trackOrigin) / usable;
+                double next = (_dragThumb ? _startValue : Minimum) + fraction * (Maximum - Minimum);
+                if (position.X <= _trackOrigin) next = Minimum;
+                if (position.X >= _trackOrigin + usable) next = Maximum;
+                SetUserValue(next);
             }
-            else if (_gesture == GestureState.Vertical && _scrollViewer != null)
+            else if (_scrollViewer != null)
             {
-                // Route the latched vertical gesture through the parent ScrollViewer.
-                double offset = _scrollStart + (_startPoint.Y - point.Position.Y);
-                var ignored = _scrollViewer.ChangeView(null, Math.Max(0, offset), null);
+                double offset = Math.Max(0, Math.Min(_scrollViewer.ScrollableHeight, _scrollStart - dy));
+#if WINDOWS_PHONE_APP
+                _scrollViewer.ChangeView(null, offset, null);
+#else
+                _scrollViewer.ChangeView(null, offset, null, true);
+#endif
             }
-            e.Handled = true;
         }
 
-        private void ApplyHorizontalDelta(double deltaX)
+        private void Release(object sender, PointerRoutedEventArgs e)
         {
-            double usable = Math.Max(1.0, ActualWidth - ThumbSize);
-            double range = Math.Abs(Maximum - Minimum);
-            if (range < 0.0001) return;
-            double next = _startValue + deltaX / usable * range;
-            next = Math.Max(Math.Min(Minimum, Maximum), Math.Min(Math.Max(Minimum, Maximum), next));
-            if (StepFrequency > 0)
-            {
-                next = Minimum + Math.Round((next - Minimum) / StepFrequency, MidpointRounding.AwayFromZero) * StepFrequency;
-            }
-            next = Math.Max(Math.Min(Minimum, Maximum), Math.Min(Math.Max(Minimum, Maximum), next));
-            if (Math.Abs(next - Value) < 0.0001) return;
+            if (!Owns(e)) return;
+            e.Handled = true;
+            // Never interpret a tap or release jitter as the start of a drag.
+            if (_gesture != GestureState.Pending) Move(sender, e);
+            EndGesture();
+        }
 
+        private void Cancel(object sender, PointerRoutedEventArgs e)
+        {
+            if (Owns(e)) EndGesture();
+        }
+
+        private void EndGesture()
+        {
+            var pointer = _activePointer;
+            _activePointer = null;
+            _gesture = GestureState.None;
+            _scrollViewer = null;
+            _historyPushed = false;
+            // Release may synchronously raise PointerCaptureLost.
+            if (pointer == null) return;
+            try { ReleasePointerCapture(pointer); }
+            catch (InvalidOperationException) { /* The view may already have released capture. */ }
+        }
+
+        private void SetUserValue(double next)
+        {
+            if (StepFrequency > 0 && next > Minimum && next < Maximum)
+                next = Minimum + Math.Round((next - Minimum) / StepFrequency,
+                    MidpointRounding.AwayFromZero) * StepFrequency;
+            next = (double)CoerceValue(this, next);
+            if (Math.Abs(next - Value) < 0.0001) return;
             if (TrackEditHistory && !_historyPushed)
             {
                 PhotoSession.Current.PushHistory();
-                _historyPushed = true;
+                _historyPushed = _gesture == GestureState.Horizontal;
             }
             Value = next;
         }
 
-        private void OnPointerReleased(object sender, PointerRoutedEventArgs e)
+        private void HandleKey(object sender, KeyRoutedEventArgs e)
         {
-            if (e.Pointer.PointerId != _pointerId) return;
-            if (_gesture == GestureState.Horizontal)
-            {
-                ApplyHorizontalDelta(e.GetCurrentPoint(this).Position.X - _startPoint.X);
-            }
-            EndGesture(e.Pointer.PointerId, true);
-        }
-
-        private void OnPointerCanceled(object sender, PointerRoutedEventArgs e)
-        {
-            if (e.Pointer.PointerId == _pointerId) EndGesture(e.Pointer.PointerId, false);
-        }
-
-        private void OnPointerCaptureLost(object sender, PointerRoutedEventArgs e)
-        {
-            if (e.Pointer.PointerId == _pointerId) EndGesture(e.Pointer.PointerId, false);
-        }
-
-        private void EndGesture(uint pointerId, bool completed)
-        {
-            if (_gesture == GestureState.None) return;
-            bool wasCaptured = _captured;
-            _captured = false;
-            _pointerId = 0;
-            _gesture = GestureState.None;
-            _historyPushed = false;
-            _scrollViewer = null;
-            if (wasCaptured && pointerId != 0)
-            {
-                try { if (_activePointer != null) ReleasePointerCapture(_activePointer); } catch { }
-            }
-            _activePointer = null;
-        }
-
-        private void OnKeyDown(object sender, KeyRoutedEventArgs e)
-        {
+            if (_activePointer != null || !IsEnabled) return;
             double step = StepFrequency > 0 ? StepFrequency : Math.Max(0.01, Math.Abs(Maximum - Minimum) / 100.0);
             double next = Value;
-            double origin = Minimum;
             switch (e.Key)
             {
                 case Windows.System.VirtualKey.Left:
@@ -310,23 +320,8 @@ namespace LumiaLightroom.Controls
                 case Windows.System.VirtualKey.End: next = Maximum; break;
                 default: return;
             }
-            double constrained = Math.Max(Math.Min(Minimum, Maximum), Math.Min(Math.Max(Minimum, Maximum), next));
-            if (Math.Abs(constrained - Value) < 0.0001) return;
-            if (TrackEditHistory) PhotoSession.Current.PushHistory();
-            Value = constrained;
+            SetUserValue(next);
             e.Handled = true;
-        }
-
-        private void OnGotFocus(object sender, RoutedEventArgs e) => UpdateVisuals();
-        private void OnLostFocus(object sender, RoutedEventArgs e)
-        {
-            if (_gesture != GestureState.None) EndGesture(_pointerId, false);
-            UpdateVisuals();
-        }
-
-        private void OnUnloaded(object sender, RoutedEventArgs e)
-        {
-            if (_gesture != GestureState.None) EndGesture(_pointerId, false);
         }
 
         private void OnSizeChanged(object sender, SizeChangedEventArgs e) => UpdateVisuals();
@@ -349,7 +344,7 @@ namespace LumiaLightroom.Controls
             _thumb.Margin = new Thickness(center - ThumbSize / 2, 0, 0, 0);
             var brush = Foreground as Brush;
             if (brush != null) _fill.Background = brush;
-            Opacity = FocusState == FocusState.Pointer || FocusState == FocusState.Keyboard ? 1.0 : 0.92;
+            Opacity = !IsEnabled ? 0.36 : FocusState == FocusState.Keyboard ? 1.0 : 0.95;
         }
 
         private static ScrollViewer FindParentScrollViewer(DependencyObject current)
