@@ -80,6 +80,7 @@ namespace LumiaLightroom
                         rootFrame.Navigate(typeof(Views.HomePage), e.Arguments);
                     }
                     Window.Current.Activate();
+                    Services.LiveTileService.Refresh();
                 }
             }
             catch (Exception ex)

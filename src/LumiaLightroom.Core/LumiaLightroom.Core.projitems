@@ -33,6 +33,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\SharePhotoRenderer.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\SpectralSaliency.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\ThemeManager.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\LiveTileService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\LumiaLightroom\Services\WorksLibrary.cs" />
   </ItemGroup>
 </Project>

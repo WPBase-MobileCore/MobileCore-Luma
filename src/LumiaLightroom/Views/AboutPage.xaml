@@ -27,6 +27,14 @@
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
+                    <ToggleSwitch x:Name="LiveTileSwitch" Header="动态磁贴" OnContent="已开启" OffContent="已关闭" />
+                    <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontSize="14"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Text="将 Luma 固定到开始屏幕，选择中号或宽磁贴，即可轮换查看作品数量和最近导出日期。不会展示照片或文件名。" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
                     <TextBlock Text="升级与数据" FontSize="18" Foreground="{StaticResource TextPrimaryBrush}" />
                     <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" FontSize="14"
                                Foreground="{StaticResource TextSecondaryBrush}"

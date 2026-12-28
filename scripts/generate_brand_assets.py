@@ -7,8 +7,6 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1] / "src"
 ASSETS = ROOT / "LumiaLightroom" / "Assets"
-BG = "#10182F"
-BLADES = ("#FFDB86", "#FFA45D", "#FF705F", "#EA608C", "#AD82ED", "#818AFF")
 SCALE = 6
 
 
@@ -19,16 +17,16 @@ def mark(draw, cx, cy, radius):
         return (SCALE * (cx + radius * distance * math.cos(angle)),
                 SCALE * (cy + radius * distance * math.sin(angle)))
 
-    for i, color in enumerate(BLADES):
+    for i in range(6):
         start = i * 60 - 118
-        outer = [point(start + a, 1) for a in range(56)]
-        inner = [point(start + 42 + a, .39) for a in range(50, -1, -1)]
-        draw.polygon(outer + inner, fill=color)
+        outer = [point(start + a, 1) for a in range(54)]
+        inner = [point(start + 43 + a, .39) for a in range(43, -1, -1)]
+        draw.polygon(outer + inner, fill=255)
 
 
 def render(path, width, height, layout="square"):
-    image = Image.new("RGBA", (width * SCALE, height * SCALE), BG)
-    draw = ImageDraw.Draw(image)
+    mask = Image.new("L", (width * SCALE, height * SCALE))
+    draw = ImageDraw.Draw(mask)
     if layout == "square":
         mark(draw, width / 2, height / 2, width * .39)
     else:
@@ -53,8 +51,10 @@ def render(path, width, height, layout="square"):
             y = height / 2
             mark(draw, x - 1.55 * r, y, r)
         draw.text((x * SCALE - left, y * SCALE - (top + bottom) / 2),
-                  "Luma", font=font, fill="#FFF6EA")
-    image.resize((width, height), Image.Resampling.LANCZOS).save(path)
+                  "Luma", font=font, fill=255)
+    image = Image.new("RGBA", (width, height), "white")
+    image.putalpha(mask.resize(image.size, Image.Resampling.LANCZOS))
+    image.save(path, optimize=True)
 
 
 if __name__ == "__main__":

@@ -29,6 +29,28 @@ namespace LumiaLightroom.Services
 
         private WorksLibrary() { }
 
+        internal static async Task<IReadOnlyList<StorageFile>> GetFilesAsync()
+        {
+            var folder = await ApplicationData.Current.LocalFolder.CreateFolderAsync(
+                FolderName, CreationCollisionOption.OpenIfExists);
+            return await folder.GetFilesAsync();
+        }
+
+        internal static bool IsImage(StorageFile file)
+        {
+            switch ((file.FileType ?? "").ToUpperInvariant())
+            {
+                case ".JPG":
+                case ".JPEG":
+                case ".PNG":
+                case ".TIF":
+                case ".TIFF":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         public async Task ReloadAsync()
         {
             // 避免切换作品 tab / 导出后并发 Reload 互相 Clear 导致 GridView 闪退
@@ -38,20 +60,14 @@ namespace LumiaLightroom.Services
 
             try
             {
-                StorageFolder root = ApplicationData.Current.LocalFolder;
-                StorageFolder folder = await root.CreateFolderAsync(FolderName, CreationCollisionOption.OpenIfExists);
-                IReadOnlyList<StorageFile> files = await folder.GetFilesAsync();
+                IReadOnlyList<StorageFile> files = await GetFilesAsync();
                 if (gen != _reloadGeneration) return;
 
                 var list = new List<Photo>();
                 foreach (StorageFile file in files)
                 {
-                    string ext = (file.FileType ?? "").TrimStart('.').ToUpperInvariant();
-                    if (string.IsNullOrEmpty(ext)) continue;
-                    // 只收图片
-                    if (ext != "JPG" && ext != "JPEG" && ext != "PNG" && ext != "TIF" && ext != "TIFF")
-                        continue;
-
+                    if (!IsImage(file)) continue;
+                    string ext = file.FileType.TrimStart('.').ToUpperInvariant();
                     list.Add(new Photo
                     {
                         File = file,
@@ -109,6 +125,8 @@ namespace LumiaLightroom.Services
                 StorageFile copy = await exportedFile.CopyAsync(folder, desired, NameCollisionOption.GenerateUniqueName);
                 if (copy == null) return null;
 
+                LiveTileService.Refresh();
+
                 // 插到列表头部
                 var photo = new Photo
                 {
@@ -137,6 +155,7 @@ namespace LumiaLightroom.Services
             try
             {
                 await photo.File.DeleteAsync();
+                LiveTileService.Refresh();
             }
             catch (Exception ex)
             {

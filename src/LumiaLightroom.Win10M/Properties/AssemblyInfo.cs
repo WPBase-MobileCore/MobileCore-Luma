@@ -6,5 +6,5 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyCompany("MobileCore")]
 [assembly: AssemblyProduct("MobileCore Luma")]
 [assembly: AssemblyCopyright("Copyright ©  2026")]
-[assembly: AssemblyVersion("0.3.18.5")]
-[assembly: AssemblyFileVersion("0.3.18.5")]
+[assembly: AssemblyVersion("0.3.18.6")]
+[assembly: AssemblyFileVersion("0.3.18.6")]
