@@ -72,16 +72,7 @@ namespace LumiaLightroom
                 try { Services.ThemeManager.Initialize(); }
                 catch (Exception ex) { LogCrash("ThemeManager.Initialize", ex); }
 
-                Frame rootFrame = Window.Current.Content as Frame;
-                if (rootFrame == null)
-                {
-                    rootFrame = new Frame();
-                    rootFrame.NavigationFailed += OnNavigationFailed;
-                    rootFrame.Navigated += OnNavigated;
-                    SystemNavigationManager.GetForCurrentView().BackRequested += OnBackRequested;
-                    Window.Current.Content = rootFrame;
-                }
-
+                Frame rootFrame = EnsureRootFrame();
                 if (e.PrelaunchActivated == false)
                 {
                     if (rootFrame.Content == null)
@@ -104,8 +95,12 @@ namespace LumiaLightroom
             Frame frame = sender as Frame;
             if (frame != null)
             {
-                SystemNavigationManager.GetForCurrentView().AppViewBackButtonVisibility =
-                    frame.CanGoBack ? AppViewBackButtonVisibility.Visible : AppViewBackButtonVisibility.Collapsed;
+                try
+                {
+                    SystemNavigationManager.GetForCurrentView().AppViewBackButtonVisibility =
+                        frame.CanGoBack ? AppViewBackButtonVisibility.Visible : AppViewBackButtonVisibility.Collapsed;
+                }
+                catch (Exception ex) { LogCrash("BackButtonVisibility", ex); }
             }
         }
 
@@ -178,7 +173,8 @@ namespace LumiaLightroom
                 rootFrame = new Frame();
                 rootFrame.NavigationFailed += OnNavigationFailed;
                 rootFrame.Navigated += OnNavigated;
-                SystemNavigationManager.GetForCurrentView().BackRequested += OnBackRequested;
+                try { SystemNavigationManager.GetForCurrentView().BackRequested += OnBackRequested; }
+                catch (Exception ex) { LogCrash("BackRequested", ex); }
                 Window.Current.Content = rootFrame;
             }
             return rootFrame;
@@ -213,12 +209,13 @@ namespace LumiaLightroom
 
         private void OnNavigationFailed(object sender, NavigationFailedEventArgs e)
         {
-            Exception error = e.Exception ?? new Exception("Failed to load Page " + e.SourcePageType.FullName);
+            Exception error = e.Exception ?? new Exception("Failed to load page " + e.SourcePageType);
             LogCrash("NavigationFailed", error);
             Frame frame = sender as Frame;
             if (frame != null)
             {
                 frame.Content = CreateStartupFallback(error);
+                e.Handled = true;
             }
         }
 

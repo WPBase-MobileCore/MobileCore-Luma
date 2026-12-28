@@ -134,7 +134,7 @@ namespace LumiaLightroom.Views
             if (_busy || !_runtime.Config.IsEnabled) return;
             var answer = await new ContentDialog { Title = "生成预览？",
                 Content = "将读取所选内容；照片需要先上传到 MobileCore Storage，但不会创建分享或发帖。",
-                PrimaryButtonText = "继续", CloseButtonText = "取消" }.ShowAsync();
+                PrimaryButtonText = "继续", SecondaryButtonText = "取消" }.ShowAsync();
             if (answer != ContentDialogResult.Primary) return;
             SetBusy(true);
             UploadProgress.Visibility = Visibility.Visible;
@@ -162,7 +162,7 @@ namespace LumiaLightroom.Views
             if (_busy || _preview == null || ConfirmBox.IsChecked != true) return;
             var answer = await new ContentDialog { Title = "确认创建分享草稿？",
                 Content = "将创建服务端 share_ref，并打开系统分享面板。之后仍由你选择 Social 目标；应用不会自动发帖。",
-                PrimaryButtonText = "确认分享", CloseButtonText = "取消" }.ShowAsync();
+                PrimaryButtonText = "确认分享", SecondaryButtonText = "取消" }.ShowAsync();
             if (answer != ContentDialogResult.Primary) return;
             SetBusy(true);
             try

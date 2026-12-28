@@ -12,10 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def main() -> int:
     parser = Parser(Language(tree_sitter_c_sharp.language()))
     failures = []
-    files = sorted((ROOT / "src").rglob("*.cs"))
+    files = sorted(p for p in (ROOT / "src").rglob("*.cs")
+                   if not {"bin", "obj", "AppPackages"}.intersection(p.parts))
     for path in files:
-        if "submodules" in path.parts or "obj" in path.parts or "bin" in path.parts:
-            continue
         try:
             tree = parser.parse(path.read_bytes())
         except Exception as error:

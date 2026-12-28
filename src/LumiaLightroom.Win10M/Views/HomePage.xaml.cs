@@ -180,6 +180,7 @@ namespace LumiaLightroom.Views
             App.LogCrash("HomePage.ContentNavigationFailed",
                 new Exception("Failed to load " + page, e.Exception));
             ShowContentError(e.Exception ?? new InvalidOperationException("无法打开页面：" + page));
+            e.Handled = true;
         }
 
         private void ShowContentError(Exception error)

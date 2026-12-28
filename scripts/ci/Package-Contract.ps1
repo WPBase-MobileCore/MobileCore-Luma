@@ -54,13 +54,16 @@ function Get-LumaContract {
   } else {
     if ($targetIdentifier -ne 'UAP') { throw "UWP project must target UAP, found $targetIdentifier" }
     if ($targetVersion -ne '10.0.19041.0') { throw "UWP target SDK must remain 10.0.19041.0, found $targetVersion" }
+    if ($sourceProject.Project.PropertyGroup[0].TargetPlatformMinVersion -ne '10.0.10240.0') {
+      throw 'UWP project and manifest must both target a minimum of 10.0.10240.0'
+    }
     $families = @($sourceManifest.GetElementsByTagName('TargetDeviceFamily'))
     $windowsFamily = @($families | Where-Object { ([string]$_.GetAttribute('Name')) -eq 'Windows.Universal' })
     if ($families.Count -ne 1 -or $windowsFamily.Count -ne 1) {
       throw 'UWP manifest must contain exactly one Windows.Universal TargetDeviceFamily'
     }
-    if (([string]$windowsFamily[0].GetAttribute('MinVersion')) -ne '10.0.15063.0') {
-      throw 'UWP MinVersion must remain 10.0.15063.0'
+    if (([string]$windowsFamily[0].GetAttribute('MinVersion')) -ne '10.0.10240.0') {
+      throw 'UWP MinVersion must remain 10.0.10240.0'
     }
   }
 
@@ -87,7 +90,7 @@ function Get-LumaContract {
     TargetIdentifier = $targetIdentifier
     TargetVersion = $targetVersion
     TagPrefix = if ($Runtime -eq 'WP81') { 'wp81-v' } else { 'uwp-v' }
-    ExpectedMinimum = if ($Runtime -eq 'WP81') { '6.3.1' } else { '10.0.15063.0' }
+    ExpectedMinimum = if ($Runtime -eq 'WP81') { '6.3.1' } else { '10.0.10240.0' }
   }
 }
 
@@ -162,7 +165,7 @@ function Assert-AppxPackage {
     if ($packageArchitecture -ne $Architecture) {
       throw "Package architecture '$packageArchitecture' does not match expected '$Architecture': $Path"
     }
-    if ($IsMain -and $RequireUnsigned -and $zip.GetEntry('AppxSignature/AppxSignature.p7x')) {
+    if ($IsMain -and $RequireUnsigned -and $zip.GetEntry('AppxSignature.p7x')) {
       throw "CI produced a signed APPX; unsigned builds are required: $Path"
     }
     if ($IsMain) {
@@ -197,8 +200,8 @@ function Assert-AppxPackage {
       } else {
         $families = @($manifest.GetElementsByTagName('TargetDeviceFamily') |
           Where-Object { ([string]$_.GetAttribute('Name')) -eq 'Windows.Universal' })
-        if ($families.Count -ne 1 -or ([string]$families[0].GetAttribute('MinVersion')) -ne '10.0.15063.0') {
-          throw "Packaged UWP minimum system must remain 10.0.15063.0: $Path"
+        if ($families.Count -ne 1 -or ([string]$families[0].GetAttribute('MinVersion')) -ne '10.0.10240.0') {
+          throw "Packaged UWP minimum system must remain 10.0.10240.0: $Path"
         }
       }
       $nativeEntries = @('Microsoft.Graphics.Canvas.dll')
@@ -209,10 +212,12 @@ function Assert-AppxPackage {
         [void](Get-ZipEntryPeMachine -Zip $zip -EntryName $nativeEntry -Architecture $Architecture)
       }
       if ($Contract.Runtime -eq 'UWP') {
+        [void](Get-ZipEntryPeMachine -Zip $zip -EntryName "$($Contract.Assembly).dll" -Architecture $Architecture)
+        if (-not $zip.GetEntry('resources.pri')) { throw "Missing application resources: $Path" }
         $packageDependencies = @($manifest.GetElementsByTagName('PackageDependency') |
           ForEach-Object { ([string]$_.GetAttribute('Name')) })
-        foreach ($requiredNativeRuntime in @('Microsoft.NET.Native.Framework', 'Microsoft.NET.Native.Runtime')) {
-          if (-not ($packageDependencies | Where-Object { $_.StartsWith($requiredNativeRuntime, [StringComparison]::OrdinalIgnoreCase) })) {
+        foreach ($requiredNativeRuntime in @('Microsoft.NET.Native.Framework.1.7', 'Microsoft.NET.Native.Runtime.1.7', 'Microsoft.VCLibs.140.00')) {
+          if ($packageDependencies -inotcontains $requiredNativeRuntime) {
             throw "UWP Release APPX is missing .NET Native dependency '$requiredNativeRuntime': $Path"
           }
         }
@@ -250,8 +255,12 @@ function Assert-AssetsDependencies {
   $expectedLibrary = if ($Contract.Runtime -eq 'WP81') { 'Win2D.win81/1.21.0' } else { 'Win2D.uwp/1.20.0' }
   if ($libraries -inotcontains $expectedLibrary) { throw "Restored assets do not contain $expectedLibrary" }
   if ($Contract.Runtime -eq 'UWP') {
-    if ($libraries -inotcontains 'Microsoft.NETCore.UniversalWindowsPlatform/6.2.14') {
-      throw 'Restored assets do not contain Microsoft.NETCore.UniversalWindowsPlatform/6.2.14'
+    if ($assets.targets.PSObject.Properties.Name -notcontains 'UAP,Version=v10.0.10240' -or
+        $libraries -inotcontains 'Microsoft.Net.Native.Compiler/1.7.1') {
+      throw 'UWP restore must use the 10240 target and .NET Native Compiler 1.7.1'
+    }
+    if ($libraries -inotcontains 'Microsoft.NETCore.UniversalWindowsPlatform/5.4.4') {
+      throw 'Restored assets do not contain Microsoft.NETCore.UniversalWindowsPlatform/5.4.4'
     }
   }
   $targets = @($assets.targets.PSObject.Properties | ForEach-Object { $_.Name })

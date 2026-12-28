@@ -35,6 +35,8 @@
             <SolidColorBrush x:Key="TrackBrush" Color="{StaticResource TrackColor}"/>
             <SolidColorBrush x:Key="ValueChipBrush" Color="{StaticResource ValueChipColor}"/>
 
+            <SolidColorBrush x:Key="EditorCommandBarBrush" Color="#EE202020"/>
+
             <!-- 字号 -->
             <x:Double x:Key="AppTitleFontSize">30</x:Double>
             <x:Double x:Key="SectionHeaderFontSize">16</x:Double>

@@ -72,9 +72,8 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <CommandBar Grid.Row="2" HorizontalContentAlignment="Stretch"
-                    Background="{StaticResource SurfaceAltBrush}"
-                    DefaultLabelPosition="Bottom">
+        <CommandBar Grid.Row="1" HorizontalContentAlignment="Stretch"
+                    Background="{StaticResource SurfaceAltBrush}">
             <AppBarToggleButton x:Name="SourceCameraButton" Label="相机胶卷"
                                 Tag="camera" Click="OnSourceClick">
                 <AppBarToggleButton.Icon>

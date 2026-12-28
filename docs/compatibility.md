@@ -11,7 +11,7 @@
 | Package Identity Name | `MobileCore.Luma.WP81` | `MobileCore.Luma` |
 | Publisher | `CN=MegaApp-UwpProbe-Test` | `CN=MegaApp-UwpProbe-Test` |
 | PhoneProductId | `b7e2a1f3-4c5d-6e7f-8a9b-0c1d2e3f4a5b`（保留） | 同左（保留） |
-| 最低系统 | `6.3.1`（保留） | `10.0.15063.0`（保留） |
+| 最低系统 | `6.3.1`（保留） | `10.0.10240.0`（UWP 0.3.18.4 起） |
 | 目标 SDK | Windows Phone 8.1 | UAP `10.0.19041.0`（保留） |
 | 架构 | ARM32 / x86 | ARM32 / x86 |
 | 图像库 | `Win2D.win81 1.21.0` | `Win2D.uwp 1.20.0` |
@@ -33,9 +33,11 @@
 
 ## UWP 最低系统评估
 
-`TargetPlatformMinVersion=10.0.15063.0` 保持不变。目标 SDK `10.0.19041.0` 只是编译 SDK，不等于运行最低系统，但当前 XAML、Win2D 1.20.0、UWP 6.2.14、.NET Native 和 SDK 组合尚未在 15063/15254 上完成安装与冷启动验证，因此不宣称可进一步降低最低系统。
+UWP 0.3.18.4 使用 19041 编译 SDK，以 10240 为最低目标，还原 UAP 10.0.10240、Microsoft.NETCore.UniversalWindowsPlatform 5.4.4 和 .NET Native Compiler 1.7.1。发布包依赖 .NET Native Framework/Runtime 1.7（最低 1.7.25531.0）和 VCLibs 140（最低 14.0.22929.0）。同架构的微软签名框架随 Release 单独提供。
 
-Hosted 编译已在 UAP 19041 + VS2022 + .NET Native 下通过 ARM/x86 Release，证明当前源码和包清单可被该工具链编译；这不等于 15063/15254 设备兼容性已经验收。
+在 Windows 10 19044 上，旧版 0.3.18.3 空图库和样片图库均可启动，但每次启动都会记录缺少 EditorCommandBarBrush 的异常。该异常已被捕获，无法据此断定所有设备的闪退原因。旧版 CommandBar.DefaultLabelPosition 和 ContentDialog.CloseButtonText 分别依赖通用 API 合约 v3、v4，在 10240 不可用。新版移除了这些依赖，修复了资源作用域、导航失败处理和图库切换时的异步竞争。
+
+2026-12-28 本地 VS2017 构建并签名 ARM/x86。桌面 x86 从 0.3.18.3 升级后可显示样片，连续切换图库来源五轮后成功打开编辑器。清理样片后三次冷启动进程均有响应，crash.log 无新增。尚未在 10240 或手机实机执行。
 
 ## 签名与升级
 
@@ -49,7 +51,7 @@ Hosted 编译已在 UAP 19041 + VS2022 + .NET Native 下通过 ARM/x86 Release�
 
 | 设备/系统 | WP8.1 ARM | WP8.1 x86 | W10M ARM | UWP x86 |
 | --- | --- | --- | --- | --- |
-| 冷启动 / 重复启动 | 未运行 | 未运行 | 未运行 | 未运行 |
+| 冷启动 / 重复启动 | 未运行 | 未运行 | 未运行 | 19044 通过，10240 未运行 |
 | 无网络启动 | 未运行 | 未运行 | 未运行 | 未运行 |
 | 拒绝图库权限 | 未运行 | 未运行 | 未运行 | 未运行 |
 | 大图加载 | 未运行 | 未运行 | 未运行 | 未运行 |

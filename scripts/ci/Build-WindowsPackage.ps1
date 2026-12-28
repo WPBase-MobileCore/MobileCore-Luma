@@ -78,7 +78,9 @@ if ($Runtime -eq 'WP81') {
   }
   if (-not $restoreMsbuild) { throw 'WP81 PackageReference restore requires Visual Studio 2017 or newer MSBuild.' }
 }
-$nuget = Find-NuGet
+# A machine-wide Version variable can override the NuGet package version.
+Remove-Item Env:Version -ErrorAction SilentlyContinue
+$nuget = if ($Runtime -eq 'WP81') { Find-NuGet } else { 'MSBuild /restore' }
 
 if ($Runtime -eq 'WP81') {
   $msbuildExtensions = if ($env:MSBuildExtensionsPath) { $env:MSBuildExtensionsPath } else { Join-Path ${env:ProgramFiles(x86)} 'MSBuild' }
@@ -108,7 +110,7 @@ if ($Runtime -eq 'WP81') {
     /p:Configuration=$Configuration /p:Platform=$Architecture `
     /p:TargetPlatformVersion=$($Contract.TargetVersion) `
     /p:TargetPlatformMinVersion=$($Contract.ExpectedMinimum) `
-    /p:UwpPackageVersion=6.2.14 `
+    /p:UwpPackageVersion=5.4.4 `
     /p:AppxPackageSigningEnabled=false
   Assert-NativeExitCode 'MSBuild restore (UWP)'
 }
@@ -127,13 +129,13 @@ if ($Runtime -eq 'WP81') {
 } else {
   $buildArguments += "/p:TargetPlatformVersion=$($Contract.TargetVersion)"
   $buildArguments += "/p:TargetPlatformMinVersion=$($Contract.ExpectedMinimum)"
-  $buildArguments += "/p:UwpPackageVersion=6.2.14"
+  $buildArguments += "/p:UwpPackageVersion=5.4.4"
   $sdkProject = Join-Path $RepositoryRoot 'submodules/MobileCore-SDK/src/Clients/MegaApp.Sdk.Uwp/MegaApp.Sdk.Uwp.csproj'
   & $buildMsbuild $sdkProject /t:Rebuild /nologo /v:minimal /m:1 `
     "/p:Configuration=$Configuration" "/p:Platform=$Architecture" `
     "/p:TargetPlatformVersion=$($Contract.TargetVersion)" `
     "/p:TargetPlatformMinVersion=$($Contract.ExpectedMinimum)" `
-    '/p:UwpPackageVersion=6.2.14' '/p:AppxPackageSigningEnabled=false'
+    '/p:UwpPackageVersion=5.4.4' '/p:AppxPackageSigningEnabled=false'
   Assert-NativeExitCode "Build UWP SDK $Architecture"
   # Packaging properties must not flow into the referenced SDK library.
   $buildArguments += '/p:BuildProjectReferences=false'

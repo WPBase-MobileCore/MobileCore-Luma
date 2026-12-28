@@ -29,7 +29,6 @@ namespace LumiaLightroom.Views
         private int _viewMode;           // 0=磁贴 1=缩略图 2=列表
         private bool _cameraOnly = true; // 默认相机胶卷
         private bool _newestFirst = true;
-        private bool _loading;
         private int _loadGeneration;
         private bool _canImportFromEmptyText;
 
@@ -42,44 +41,18 @@ namespace LumiaLightroom.Views
             UpdateSortButton();
             EmptyText.Tapped += OnEmptyTextTapped;
             Loaded += OnPageLoaded;
-            Loaded += (s, e) =>
+            foreach (ListViewBase view in new ListViewBase[] { PhotoGrid, PhotoList })
             {
-                if (PhotoGrid != null)
-                {
-                    PhotoGrid.PointerPressed += OnPhotoPointerPressed;
-                    PhotoGrid.PointerMoved += OnPhotoPointerMoved;
-                    PhotoGrid.PointerReleased += OnPhotoPointerReleased;
-                    PhotoGrid.PointerCaptureLost += OnPhotoPointerReleased;
-                }
-                if (PhotoList != null)
-                {
-                    PhotoList.PointerPressed += OnPhotoPointerPressed;
-                    PhotoList.PointerMoved += OnPhotoPointerMoved;
-                    PhotoList.PointerReleased += OnPhotoPointerReleased;
-                    PhotoList.PointerCaptureLost += OnPhotoPointerReleased;
-                }
-            };
+                view.PointerPressed += OnPhotoPointerPressed;
+                view.PointerMoved += OnPhotoPointerMoved;
+                view.PointerReleased += OnPhotoPointerReleased;
+                view.PointerCaptureLost += OnPhotoPointerReleased;
+            }
         }
 
         private async void OnPageLoaded(object sender, RoutedEventArgs e)
         {
-            // 有缓存：瞬间显示；无缓存：加载
-            if (_allPhotos.Count > 0)
-            {
-                // 页面被缓存时列表已在，无需重扫
-                return;
-            }
-
-            // 先尝试进程缓存（从编辑器返回 / 再次进入）
-            if (LibraryCache.HasFreshCache(_cameraOnly))
-            {
-                BindFromCache(LibraryCache.GetCached(_cameraOnly));
-                // 后台轻量补缩略图（已有的会跳过）
-                StartBackgroundDetails(_allPhotos);
-                return;
-            }
-
-            await ReloadAsync(forceRefresh: false);
+            if (_allPhotos.Count == 0) await ReloadAsync();
         }
 
         private void BindFromCache(IReadOnlyList<Photo> source)
@@ -101,46 +74,35 @@ namespace LumiaLightroom.Views
             }
         }
 
-        private async Task ReloadAsync(bool forceRefresh)
+        private async Task ReloadAsync()
         {
-            if (_loading) return;
-            _loading = true;
-            int gen = ++_loadGeneration;
-
+            int generation = ++_loadGeneration;
+            bool cameraOnly = _cameraOnly;
+            _canImportFromEmptyText = false;
             try
             {
-                // 有旧缓存时先显示旧数据，避免白屏
-                if (!forceRefresh && LibraryCache.GetCached(_cameraOnly) != null && _allPhotos.Count == 0)
+                var cached = LibraryCache.GetCached(cameraOnly);
+                if (cached != null) BindFromCache(cached);
+                else
                 {
-                    BindFromCache(LibraryCache.GetCached(_cameraOnly));
-                }
-                else if (_allPhotos.Count == 0)
-                {
-                    EmptyText.Text = _cameraOnly ? "正在读取相机胶卷…" : "正在读取图片库…";
+                    EmptyText.Text = cameraOnly ? "正在读取相机胶卷…" : "正在读取图片库…";
                     EmptyText.Visibility = Visibility.Visible;
                 }
 
-                IReadOnlyList<Photo> loaded = await LibraryCache.LoadAsync(_cameraOnly, forceRefresh);
-                if (gen != _loadGeneration) return;
+                var loaded = await LibraryCache.LoadAsync(cameraOnly);
+                if (generation != _loadGeneration) return;
+                if (!ReferenceEquals(cached, loaded)) BindFromCache(loaded);
 
-                BindFromCache(loaded);
-                StartBackgroundDetails(loaded);
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                App.LogCrash("ReloadAsync.Unauthorized", ex);
-                ShowImportFallback("没有图片库权限。可到系统设置 → 隐私 → 图片中允许本应用访问。");
+                // The cache owns this snapshot. Switching sources can clear _allPhotos at any await.
+                await LoadDetailsBatchAsync(loaded, generation);
             }
             catch (Exception ex)
             {
+                if (generation != _loadGeneration) return;
                 App.LogCrash("ReloadAsync", ex);
-                ShowImportFallback("无法访问图库：" + ex.Message);
-            }
-            finally
-            {
-                _loading = false;
-                UpdateSourceButtons();
-                UpdateSortButton();
+                ShowImportFallback(ex is UnauthorizedAccessException
+                    ? "没有图片库权限。可到系统设置 → 隐私 → 图片中允许本应用访问。"
+                    : "无法访问图库：" + ex.Message);
             }
         }
 
@@ -160,28 +122,23 @@ namespace LumiaLightroom.Views
             }
         }
 
-        private void StartBackgroundDetails(IReadOnlyList<Photo> photos)
-        {
-            if (photos == null || photos.Count == 0) return;
-            // fire-and-forget：限流缩略图 + 可选元数据
-            var _ = LoadDetailsBatchAsync(photos);
-        }
-
-        private async Task LoadDetailsBatchAsync(IReadOnlyList<Photo> photos)
+        private async Task LoadDetailsBatchAsync(IReadOnlyList<Photo> photos, int generation)
         {
             // 先缩略图（用户最关心），再补日期/分辨率
             foreach (Photo photo in photos)
             {
+                if (generation != _loadGeneration) return;
                 await LibraryCache.LoadThumbnailAsync(photo);
             }
             // 只给前 12 张补拍摄时间，足够排序修正，避免全量 IO
             int enrich = Math.Min(12, photos.Count);
             for (int i = 0; i < enrich; i++)
             {
+                if (generation != _loadGeneration) return;
                 await LibraryCache.EnrichDateAsync(photos[i]);
             }
             // 若当前是按时间排序，日期补完后重排一次
-            if (_newestFirst && Photos.Count > 0)
+            if (generation == _loadGeneration && _newestFirst && Photos.Count > 0)
             {
                 ApplySortAndBind();
             }
@@ -212,15 +169,7 @@ namespace LumiaLightroom.Views
             // 切换来源：有缓存秒开，无缓存再扫
             _allPhotos.Clear();
             Photos.Clear();
-            if (LibraryCache.HasFreshCache(_cameraOnly))
-            {
-                BindFromCache(LibraryCache.GetCached(_cameraOnly));
-                StartBackgroundDetails(_allPhotos);
-            }
-            else
-            {
-                await ReloadAsync(forceRefresh: false);
-            }
+            await ReloadAsync();
         }
 
         private void OnSortClick(object sender, RoutedEventArgs e)

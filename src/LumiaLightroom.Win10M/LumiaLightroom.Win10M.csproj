@@ -12,7 +12,8 @@
     <DefaultLanguage>zh-CN</DefaultLanguage>
     <TargetPlatformIdentifier>UAP</TargetPlatformIdentifier>
     <TargetPlatformVersion Condition=" '$(TargetPlatformVersion)' == '' ">10.0.19041.0</TargetPlatformVersion>
-    <TargetPlatformMinVersion>10.0.15063.0</TargetPlatformMinVersion>
+    <TargetPlatformMinVersion>10.0.10240.0</TargetPlatformMinVersion>
+    <NuGetTargetMoniker>UAP,Version=v$([System.Version]::Parse('$(TargetPlatformMinVersion)').ToString(3))</NuGetTargetMoniker>
     <RuntimeIdentifiers>win10-x86;win10-arm;win10-x86-aot;win10-arm-aot;win-x86;win-arm;win-x86-aot;win-arm-aot</RuntimeIdentifiers>
     <MinimumVisualStudioVersion>14</MinimumVisualStudioVersion>
     <FileAlignment>512</FileAlignment>
@@ -156,7 +157,7 @@
   <ItemGroup>
       <!-- Child metadata keeps the project XML readable by VS2015 MSBuild 14. -->
       <PackageReference Include="Microsoft.NETCore.UniversalWindowsPlatform">
-        <Version>6.2.14</Version>
+        <Version>5.4.4</Version>
       </PackageReference>
     <PackageReference Include="Win2D.uwp">
       <Version>1.20.0</Version>
@@ -165,7 +166,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\submodules\MobileCore-SDK\src\Clients\MegaApp.Sdk.Uwp\MegaApp.Sdk.Uwp.csproj">
-      <AdditionalProperties>UwpPackageVersion=6.2.14;TargetPlatformVersion=10.0.19041.0;TargetPlatformMinVersion=10.0.15063.0</AdditionalProperties>
+      <AdditionalProperties>UwpPackageVersion=5.4.4;TargetPlatformVersion=10.0.19041.0;TargetPlatformMinVersion=10.0.10240.0</AdditionalProperties>
       <SetTargetFramework>TargetPlatformIdentifier=UAP</SetTargetFramework>
     </ProjectReference>
   </ItemGroup>

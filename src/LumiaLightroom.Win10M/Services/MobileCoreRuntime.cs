@@ -75,8 +75,7 @@ namespace LumiaLightroom.Services
             }
             catch (Exception error)
             {
-                var hresult = error.HResult & 0xffff;
-                if (hresult == 0x80070002 || error is JsonException)
+                if (error.HResult == unchecked((int)0x80070002) || error is JsonException)
                     return LumaMobileCoreConfig.Disabled("缺少或无法解析 mobilecore.config.json；在线服务已禁用。");
                 return LumaMobileCoreConfig.Disabled("无法读取 mobilecore.config.json；在线服务已禁用。");
             }

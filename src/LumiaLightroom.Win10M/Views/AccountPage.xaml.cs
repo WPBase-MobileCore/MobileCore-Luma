@@ -80,7 +80,7 @@ namespace LumiaLightroom.Views
             if (_busy) return;
             var answer = await new ContentDialog { Title = "退出 MobileCore？",
                 Content = "将撤销本应用授权并清除设备上的登录令牌。", PrimaryButtonText = "退出",
-                CloseButtonText = "取消" }.ShowAsync();
+                SecondaryButtonText = "取消" }.ShowAsync();
             if (answer != ContentDialogResult.Primary) return;
             SetBusy(true);
             try { await _runtime.Account.SignOutAsync(_cancellation.Token); await RestoreAsync(); }

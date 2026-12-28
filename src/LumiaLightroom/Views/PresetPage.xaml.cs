@@ -575,7 +575,7 @@ namespace LumiaLightroom.Views
                 Title = title,
                 Content = message,
                 PrimaryButtonText = confirmText,
-                CloseButtonText = "取消"
+                SecondaryButtonText = "取消"
             };
             return ConfirmDialogAsync(dialog);
 #endif
@@ -586,7 +586,7 @@ namespace LumiaLightroom.Views
 #if WINDOWS_PHONE_APP
             await new MessageDialog(context + Environment.NewLine + FriendlyError(error)).ShowAsync();
 #else
-            await new ContentDialog { Title = context, Content = FriendlyError(error), CloseButtonText = "关闭" }.ShowAsync();
+            await new ContentDialog { Title = context, Content = FriendlyError(error), SecondaryButtonText = "关闭" }.ShowAsync();
 #endif
         }
 

@@ -17,7 +17,7 @@ WP = ROOT / "src" / "LumiaLightroom"
 UWP = ROOT / "src" / "LumiaLightroom.Win10M"
 EXPECTED_IDENTITIES = {
     WP / "Package.appxmanifest": ("MobileCore.Luma.WP81", "CN=MegaApp-UwpProbe-Test", "0.3.18.7"),
-    UWP / "Package.appxmanifest": ("MobileCore.Luma", "CN=MegaApp-UwpProbe-Test", "0.3.18.3"),
+    UWP / "Package.appxmanifest": ("MobileCore.Luma", "CN=MegaApp-UwpProbe-Test", "0.3.18.4"),
 }
 PRODUCT_ID = "b7e2a1f3-4c5d-6e7f-8a9b-0c1d2e3f4a5b"
 
@@ -49,7 +49,7 @@ def validate_manifest(path: Path, expected: tuple[str, str, str]) -> None:
         check(len(minimum) == 1 and minimum[0].text == "6.3.1", f"{path}: WP81 minimum changed")
     else:
         families = [node for node in root.iter() if local_name(node.tag) == "TargetDeviceFamily"]
-        check(len(families) == 1 and families[0].get("MinVersion") == "10.0.15063.0",
+        check(len(families) == 1 and families[0].get("MinVersion") == "10.0.10240.0",
               f"{path}: UWP minimum changed")
     protocols = [node for node in root.iter() if local_name(node.tag) == "Protocol"]
     check(any((node.get("Name") or "").lower() == "luma" for node in protocols),
@@ -124,7 +124,7 @@ def validate_integration_contract() -> None:
 
 
 def validate_xaml() -> None:
-    files = list((ROOT / "src").rglob("*.xaml"))
+    files = [p for p in (ROOT / "src").rglob("*.xaml") if not {"obj", "bin", "AppPackages"}.intersection(p.parts)]
     check(len(files) >= 20, "Expected both client XAML trees")
     for path in files:
         try:

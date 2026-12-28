@@ -27,11 +27,13 @@ MobileCore Luma 是面向 **Windows Phone 8.1 Runtime AppX** 与 **Windows 10 Mo
 - 显示名称统一为 **MobileCore Luma**，简称为 **Luma**。
 - 已更新 Splash、商店/磁贴图标、关于页、程序集描述和导出文件名。
 - 为使用组织商店证书签名，包身份已迁移到 `MobileCore.Luma`（UWP）与 `MobileCore.Luma.WP81`（WP8.1），Publisher 统一为 `CN=MegaApp-UwpProbe-Test`。
-- 保留 `PhoneProductId`、`PhonePublisherId`、本地数据目录和最低系统要求；旧 `CN=LumiaLightroom` 包不能直接升级，需要先卸载旧版再安装。
+- 保留 `PhoneProductId`、`PhonePublisherId` 和本地数据目录；旧 `CN=LumiaLightroom` 包不能直接升级，需要先卸载旧版再安装。
 
 - 签名证书主题必须严格等于 `CN=MegaApp-UwpProbe-Test`（与 MobileCore Store、Social 相同）。
 
 ## 启动与稳定性
+
+0.3.18.4 将 UWP 最低版本降至 10240。首次安装若提示缺少框架，请从同版 Release 下载对应架构的 Dependencies 压缩包，解压安装缺失的微软签名框架，再安装主 APPX。已装更高版本的框架无需降级。
 
 本分支修复了以下可定位问题：
 
@@ -130,8 +132,8 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 ## 兼容性说明
 
 - WP8.1 最低系统保持 `6.3.1`。
-- UWP `TargetPlatformMinVersion` 保持 `10.0.15063.0`，目标 SDK 保持 `10.0.19041.0`。
-- 没有在 W10M 15254 上验证前，不宣称已降低最低系统要求。
+- UWP 0.3.18.4 的 `TargetPlatformMinVersion` 已降至 `10.0.10240.0`，目标 SDK 保持 `10.0.19041.0`。
+- 已在 Windows 10 19044 桌面验证 x86 升级和启动。10240 与 W10M ARM 真机尚未验证。
 - 详见 [`docs/compatibility.md`](docs/compatibility.md)。
 
 ## License
