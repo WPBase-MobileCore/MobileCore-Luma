@@ -92,6 +92,7 @@
     <Compile Include="Views\EffectsPage.xaml.cs">
       <DependentUpon>EffectsPage.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\ExportPage.Panel.cs" />
     <Compile Include="Views\ExportPage.xaml.cs">
       <DependentUpon>ExportPage.xaml</DependentUpon>
     </Compile>

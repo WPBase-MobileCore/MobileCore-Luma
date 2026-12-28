@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using LumiaLightroom.Data;
 using LumiaLightroom.Services;
 using Microsoft.Graphics.Canvas;
 using Windows.Storage;
@@ -9,7 +8,6 @@ using Windows.Storage.Streams;
 using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Controls.Primitives;
 
 namespace LumiaLightroom.Views
 {
@@ -20,67 +18,10 @@ namespace LumiaLightroom.Views
     public sealed partial class ExportPage : UserControl
     {
         private bool _exporting;
-        private bool _sizesReady;
 
         public ExportPage()
         {
-            try
-            {
-                InitializeComponent();
-                Loaded += OnLoaded;
-            }
-            catch (Exception ex)
-            {
-                App.LogCrash("ExportPage.ctor", ex);
-                throw;
-            }
-        }
-
-        private void OnLoaded(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                EnsureSizes();
-                UpdateQualityText();
-            }
-            catch (Exception ex)
-            {
-                App.LogCrash("ExportPage.Loaded", ex);
-                if (StatusText != null)
-                {
-                    StatusText.Text = "导出页初始化失败：" + ex.Message;
-                }
-            }
-        }
-
-        private void EnsureSizes()
-        {
-            if (_sizesReady || SizeCombo == null) return;
-            SizeCombo.Items.Clear();
-            IReadOnlyList<string> sizes = PresetData.ExportSizes;
-            if (sizes != null)
-            {
-                foreach (string s in sizes)
-                {
-                    SizeCombo.Items.Add(s);
-                }
-            }
-            if (SizeCombo.Items.Count > 0)
-            {
-                SizeCombo.SelectedIndex = 0;
-            }
-            _sizesReady = true;
-        }
-
-        private void OnQualityChanged(object sender, LumiaLightroom.Controls.TouchSlider.ValueChangedEventArgs e)
-        {
-            UpdateQualityText();
-        }
-
-        private void UpdateQualityText()
-        {
-            if (QualityValueText == null || QualitySlider == null) return;
-            QualityValueText.Text = ((int)Math.Round(QualitySlider.Value)).ToString();
+            InitializeExportPanel();
         }
 
         private async void OnExportClick(object sender, RoutedEventArgs e)
@@ -91,8 +32,6 @@ namespace LumiaLightroom.Views
 
             try
             {
-                EnsureSizes();
-
                 var session = PhotoSession.Current;
                 CanvasBitmap src = await session.GetSourceBitmapAsync();
                 if (src == null)
@@ -192,7 +131,7 @@ namespace LumiaLightroom.Views
                         stream.Size = 0;
                         if (format == CanvasBitmapFileFormat.Jpeg)
                         {
-                            double q = QualitySlider != null ? QualitySlider.Value : 92;
+                            double q = ExportQuality;
                             float quality = (float)(q / 100.0);
                             if (quality < 0.01f) quality = 0.01f;
                             if (quality > 1f) quality = 1f;

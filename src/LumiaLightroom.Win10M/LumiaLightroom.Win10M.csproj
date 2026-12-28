@@ -99,6 +99,7 @@
     <Compile Include="Views\EditorPage.xaml.cs"><DependentUpon>EditorPage.xaml</DependentUpon></Compile>
     <Compile Include="Views\EditPage.xaml.cs"><DependentUpon>EditPage.xaml</DependentUpon></Compile>
     <Compile Include="Views\EffectsPage.xaml.cs"><DependentUpon>EffectsPage.xaml</DependentUpon></Compile>
+    <Compile Include="..\LumiaLightroom\Views\ExportPage.Panel.cs"><Link>Views\ExportPage.Panel.cs</Link></Compile>
     <Compile Include="Views\ExportPage.xaml.cs"><DependentUpon>ExportPage.xaml</DependentUpon></Compile>
     <Compile Include="Views\HomePage.xaml.cs"><DependentUpon>HomePage.xaml</DependentUpon></Compile>
     <Compile Include="Views\LayersPage.xaml.cs"><DependentUpon>LayersPage.xaml</DependentUpon></Compile>
