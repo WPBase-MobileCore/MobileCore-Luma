@@ -27,10 +27,29 @@
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <ToggleSwitch x:Name="LiveTileSwitch" Header="动态磁贴" OnContent="已开启" OffContent="已关闭" />
+                    <TextBlock Text="磁贴背景" FontSize="18" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <StackPanel HorizontalAlignment="Left" MaxWidth="310">
+                        <Grid Margin="0,12,0,10">
+                            <Image Source="ms-appx:///Assets/Tiles/TransparencyPreview.png" Stretch="Uniform"/>
+                            <Image x:Name="TilePreview" Stretch="Uniform" AutomationProperties.Name="宽磁贴预览"/>
+                        </Grid>
+                        <ComboBox x:Name="TileBackgroundPicker" HorizontalAlignment="Stretch"
+                                  AutomationProperties.Name="选择磁贴背景">
+                            <ComboBoxItem Content="透明（跟随系统）" Tag="Transparent"/>
+                            <ComboBoxItem Content="深蓝" Tag="Navy"/>
+                            <ComboBoxItem Content="海蓝" Tag="Blue"/>
+                            <ComboBoxItem Content="青绿" Tag="Teal"/>
+                            <ComboBoxItem Content="紫色" Tag="Violet"/>
+                            <ComboBoxItem Content="珊瑚红" Tag="Coral"/>
+                        </ComboBox>
+                    </StackPanel>
+                    <TextBlock x:Name="TileSaveError" Visibility="Collapsed" Margin="0,8,0,0"
+                               Text="未能保存磁贴设置，请重试。" TextWrapping="Wrap" FontSize="14"/>
+                    <ToggleSwitch x:Name="LiveTileSwitch" Margin="0,16,0,0" Header="轮换显示作品统计"
+                                  OnContent="已开启" OffContent="已关闭" />
                     <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontSize="14"
                                Foreground="{StaticResource TextSecondaryBrush}"
-                               Text="将 Luma 固定到开始屏幕，选择中号或宽磁贴，即可轮换查看作品数量和最近导出日期。不会展示照片或文件名。" />
+                               Text="请在开始屏幕开启动态磁贴。关闭上方的轮换后，只显示所选背景和白色光圈。透明背景由系统决定，预览中的方格不会显示。" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">

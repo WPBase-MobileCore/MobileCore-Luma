@@ -204,6 +204,7 @@
     <Content Include="Assets\Models\u2netp.onnx" />
     <Content Include="Assets\StoreLogo.png" />
     <Content Include="Assets\Wide310x150Logo.png" />
+    <Content Include="Assets\Tiles\*.png" />
     <Content Include="Properties\Default.rd.xml" />
     <Content Include="..\..\mobilecore.wp81.config.json" Condition="Exists('..\..\mobilecore.wp81.config.json')">
       <Link>mobilecore.config.json</Link>

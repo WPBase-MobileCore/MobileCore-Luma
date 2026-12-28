@@ -8,6 +8,10 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1] / "src"
 ASSETS = ROOT / "LumiaLightroom" / "Assets"
 SCALE = 6
+TILE_BACKGROUNDS = {
+    "Navy": "#10182F", "Blue": "#006EB5", "Teal": "#00796C",
+    "Violet": "#6942B5", "Coral": "#C34446",
+}
 
 
 def mark(draw, cx, cy, radius):
@@ -57,6 +61,28 @@ def render(path, width, height, layout="square"):
     image.save(path, optimize=True)
 
 
+def render_tile_choices():
+    # Primary tile updates use images for per-user backgrounds. Keep the
+    # installed logo transparent, and composite only the tile variants.
+    tiles = ASSETS / "Tiles"
+    tiles.mkdir(exist_ok=True)
+    for name, color in TILE_BACKGROUNDS.items():
+        Image.new("RGB", (32, 32), color).save(tiles / f"{name}Background.png")
+        for size in ("Square71x71", "Square150x150", "Wide310x150", "Square310x310"):
+            with Image.open(ASSETS / f"{size}Logo.png") as logo:
+                tile = Image.new("RGB", logo.size, color)
+                tile.paste(logo, mask=logo.getchannel("A"))
+                tile.save(tiles / f"{name}{size}Logo.png", optimize=True)
+
+    # Checkerboard is visible in the selector only, never on the Start tile.
+    checker = Image.new("RGB", (310, 150), "#414753")
+    draw = ImageDraw.Draw(checker)
+    for y in range(0, 150, 15):
+        for x in range(y % 30, 310, 30):
+            draw.rectangle((x, y, x + 14, y + 14), fill="#525A68")
+    checker.save(tiles / "TransparencyPreview.png")
+
+
 if __name__ == "__main__":
     for side in (44, 71, 150, 310):
         render(ASSETS / f"Square{side}x{side}Logo.png", side, side)
@@ -64,3 +90,4 @@ if __name__ == "__main__":
     render(ASSETS / "Wide310x150Logo.png", 310, 150, "wide")
     render(ASSETS / "SplashScreen.png", 480, 800, "splash")
     render(ROOT / "LumiaLightroom.Win10M" / "Assets" / "SplashScreen.png", 620, 300, "splash")
+    render_tile_choices()

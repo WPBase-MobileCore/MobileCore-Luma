@@ -151,6 +151,7 @@
     <Content Include="..\LumiaLightroom\Assets\Models\u2netp.onnx"><Link>Assets\Models\u2netp.onnx</Link></Content>
     <Content Include="..\LumiaLightroom\Assets\StoreLogo.png"><Link>Assets\StoreLogo.png</Link></Content>
     <Content Include="..\LumiaLightroom\Assets\Wide310x150Logo.png"><Link>Assets\Wide310x150Logo.png</Link></Content>
+    <Content Include="..\LumiaLightroom\Assets\Tiles\*.png"><Link>Assets\Tiles\%(Filename)%(Extension)</Link></Content>
     <Content Include="Properties\Default.rd.xml" />
     <Content Include="..\..\mobilecore.config.json" Link="mobilecore.config.json" Condition="Exists('..\..\mobilecore.config.json')" />
   </ItemGroup>
